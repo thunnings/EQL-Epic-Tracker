@@ -43,7 +43,8 @@ const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/^(an?
 const ITEM_ALIAS = {
   '3 Bore Axes of the Spirit': ['Bore Axe of the Spirit', 'Bore Axes of the Spirit'],
   'Diamond, Jacinth, Black Sapphire': ['Jacinth', 'Black Sapphire'],
-  '2 Rebreathers': ['Rebreather'],
+  '2 Rebreathers (trade route only)': ['Rebreather'],
+  'Gnome Sprocket': ['Gnome Sprocket', 'Golem Sprocket'],
   'Darkforge Breastplate, Greaves, Helm + 900pp': ['Darkforge Breastplate', 'Darkforge Greaves', 'Darkforge Helm'],
   'Torn Pages of Mastery (Earth, Fire, Water, Wind)': ['Torn Page of Mastery', 'Torn Page of Mastery: Earth', 'Torn Page of Mastery: Fire', 'Torn Page of Mastery: Water', 'Torn Page of Mastery: Wind', 'Torn Page of Mastery Earth', 'Torn Page of Mastery Fire', 'Torn Page of Mastery Water', 'Torn Page of Mastery Wind'],
   'Torn Page pg 2': ['Torn Page of Magi\'kot pg 2', 'Torn Page of Magi\'kot pg. 2'],
@@ -63,8 +64,7 @@ const ITEM_ALIAS = {
   'Rat Ears, Fire Beetle Eye, Snake Scales': ['Rat Ears', 'Fire Beetle Eye', 'Snake Scales'],
   'Water Flask + 2 Small Piece of Ore': ['Small Piece of Ore'],
   'Dull Diamond, Sapphire, Emerald, Ruby': ['Dull Diamond', 'Dull Sapphire', 'Dull Emerald', 'Dull Ruby'],
-  'Bat Wings (up to 3000)': ['Bat Wing'],
-  '240+ Bat Wings': ['Bat Wing'],
+  '3000 Batwings': ['Bat Wing', 'Batwing', 'Bat Wings'],
   'Decayed Helm + Decayed Visor + 2 Damaged Militia Helm': ['Decayed Helm', 'Decayed Visor', 'Damaged Militia Helm'],
   'Decayed Left + Right Legplate + 2 Melatite': ['Decayed Left Legplate', 'Decayed Right Legplate', 'Melatite'],
   'Decayed Breastplate + Decayed Chainmail + 2 Enchanted Platinum Bar': ['Decayed Breastplate', 'Decayed Chainmail'],
@@ -291,14 +291,25 @@ function renderHere() {
 function renderTiles() {
   $('tiles').innerHTML = Q.map(c => { const [d, t] = prog(c); const tr = P().tracked.includes(c.k); return `<div class="tile" role="button" tabindex="0" data-c="${c.k}" aria-pressed="${sel === c.k}"><button class="star" data-star="${c.k}" aria-pressed="${tr}" aria-label="Star ${esc(c.n)}">${tr ? '★' : '☆'}</button><h3>${esc(c.n)}</h3><small>${esc(c.w)}</small><div class="bar"><i style="width:${t ? d / t * 100 : 0}%"></i></div><span class="pc">${d} / ${t}${d === t && t ? ' · done' : ''}</span></div>`; }).join('');
 }
+// Guide links: EQProgression is the primary source; the EQL Wiki page is shown smaller underneath.
+function guideLinks(c) {
+  const wikiLabel = c.k === 'beastlord' ? 'EQL Wiki zone checklist (no Beastlord page)' : 'EQL Wiki page';
+  const parts = (c.ep2 || []).map(p => `<button class="lnk" data-url="${esc(p[1])}">${esc(p[0])}</button>`).join('<span class="dotsep">·</span>');
+  return `<div class="guides"><button class="btn pri" data-url="${esc(c.ep)}">EQProgression guide ↗</button>${parts ? `<div class="parts">Parts: ${parts}</div>` : ''}<button class="lnk small" data-url="https://eqlwiki.com/${esc(c.u)}">${wikiLabel} ↗</button></div>`;
+}
+function diffBox(c) {
+  if (!c.diff || !c.diff.length) return '';
+  return `<details class="diff" open><summary>Where EQProgression and the EQL Wiki differ (${c.diff.length})</summary><ul>${c.diff.map(d => `<li>${esc(d)}</li>`).join('')}</ul><p class="hint" style="margin:4px 0 0">The checklist below follows EQProgression.</p></details>`;
+}
 function renderDetail() {
   const c = BY[sel]; if (!c) { $('detail').innerHTML = ''; return; }
   const all = steps(c), secs = [];
   for (const x of all) { let g = secs.find(s => s[0] === x.sec); if (!g) secs.push(g = [x.sec, []]); g[1].push(x); }
   const p = P();
-  $('detail').innerHTML = `<div class="det" id="det"><div class="dh"><div><h2>${esc(c.n)}</h2><div class="wpn">${esc(c.w)}</div></div><button class="btn" data-url="https://eqlwiki.com/${c.u}">Full walkthrough on EQL Wiki ↗</button></div>
+  $('detail').innerHTML = `<div class="det" id="det"><div class="dh"><div><h2>${esc(c.n)}</h2><div class="wpn">${esc(c.w)}</div></div>${guideLinks(c)}</div>
   <div class="meta"><div><span>Starts with</span>${esc(c.st)}</div><div><span>Final turn-in</span>${esc(c.fin)}</div><div><span>Progress (${esc(S.active)})</span>${prog(c)[0]} of ${all.length} steps</div></div>
   ${c.note ? `<p class="wnote">${esc(c.note)}</p>` : ''}
+  ${diffBox(c)}
   ${secs.map(g => { const d = g[1].filter(x => p.done[x.id]).length; return `<div class="sec"><h3>${esc(g[0])}<em>${d}/${g[1].length}</em></h3>${g[1].map(x => stepRow(x, 'class')).join('')}</div>`; }).join('')}
   <span class="lbl">Add a step (for Rulers of Kunark changes you find)</span>
   <form class="add" id="addF"><input type="text" id="aT" placeholder="Item name, exactly as in game" required><input type="text" id="aS" placeholder="NPC / mob / how"><select class="f" id="aZ">${Object.keys(CONT).map(cn => `<optgroup label="${cn}">${CONT[cn].map(z => `<option${z === cur.mapped ? ' selected' : ''}>${esc(z)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri">Add step</button></form>
@@ -360,7 +371,7 @@ function renderSettings() {
   <div class="tools"><button class="btn" id="exp">Copy backup to clipboard</button></div>
   <textarea id="impTxt" placeholder="Paste a backup here to restore it" style="margin-top:10px"></textarea><div class="tools"><button class="btn" id="imp">Restore from pasted backup</button></div></div>
   <div class="card"><h3>About</h3><p>EQL Epic Tracker ${esc(st.version || '')}${st.updateReady ? ' · version ' + esc(st.updateReady) + ' downloaded, restart to install' : ''}</p><p class="hint">Updates download automatically from GitHub. If something isn't working, the app log helps track it down.</p><div class="tools"><button class="btn" id="appLog">Open the app log</button></div></div>
-  <p class="hint">Quest data: complete epic walkthroughs (Project Quarm, EQProgression) and the EverQuest Legends Wiki, Dec 2026. Not affiliated with Daybreak or Game Jawn.</p></div>`;
+  <p class="hint">Quest data follows the EQProgression 1.0 epic guides, checked step by step on Dec 9 2026. Each class links its EQL Wiki page and lists where the two differ. Not affiliated with Daybreak, Game Jawn or EQProgression.</p></div>`;
 }
 
 function renderAll() {
@@ -458,7 +469,7 @@ document.addEventListener('submit', e => {
 let nT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'nt') return; P().notes[sel] = e.target.value; clearTimeout(nT); nT = setTimeout(save, 500); });
 
-// Progress saved before Dec 9 2026 used position-based ids (cleric-0-3). Move it to name-based ids.
+// Move progress saved under old step ids (position-based before Dec 9 2026, or since-renamed steps) to current ids.
 function migrateIds() {
   const map = window.EQ_LEGACY_IDS || {};
   const legacy = /^[a-z]+-\d+-\d+$/;
@@ -468,13 +479,13 @@ function migrateIds() {
     for (const field of ['done', 'auto', 'dismiss']) {
       const next = {};
       for (const id in p[field]) {
-        if (!legacy.test(id)) { next[id] = p[field][id]; continue; }
-        if (map[id]) { next[map[id]] = p[field][id]; moved++; }
+        if (map[id]) { next[map[id]] = p[field][id]; moved++; continue; }
+        if (!legacy.test(id)) next[id] = p[field][id];
       }
       p[field] = next;
     }
   }
-  for (const a of S.activity) if (a.undo && a.undo.ids.some(id => legacy.test(id))) a.undo = null;
+  for (const a of S.activity) if (a.undo && a.undo.ids.some(id => legacy.test(id) || map[id])) a.undo = null;
   if (moved) { S.v = 3; save(); }
 }
 

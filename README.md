@@ -61,4 +61,4 @@ The GitHub Actions workflow builds an installer on every push; download it from 
 
 To publish a release, go to **Actions → Build → Run workflow** and enter a version such as `1.0.1`. Pushing a tag like `v1.0.1` works too. Installed copies update to the new release automatically.
 
-Quest data: every class checked step by step against complete epic walkthroughs (Project Quarm guides; EQProgression for Berserker), with the EverQuest Legends Wiki for EQL details (Dec 2026). Step ids are based on item names, so adding steps never shifts saved progress. Not affiliated with Daybreak or Game Jawn.
+Quest data follows the [EQProgression 1.0 epic guides](https://www.eqprogression.com/everquest-1-0-epics/), checked step by step (Dec 2026). Each class in the app links its EQProgression guide, with its EverQuest Legends Wiki page underneath, and lists where the two differ. Step ids are based on item names, and renamed steps are migrated, so saved progress carries over. Not affiliated with Daybreak, Game Jawn or EQProgression.
