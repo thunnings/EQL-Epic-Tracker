@@ -1,0 +1,121 @@
+// Dependency-free test runner: `dotnet run --project tests/EqlEpicTracker.Core.Tests`. Exit code 1 on any failure.
+using System.Text.Json;
+using EqlEpicTracker.Core;
+
+int failed = 0, passed = 0;
+void Check(string name, bool ok, string detail = "")
+{
+    if (ok) passed++;
+    else { failed++; Console.WriteLine($"FAIL {name} {detail}"); }
+}
+void Eq<T>(string name, T actual, T expected) => Check(name, EqualityComparer<T>.Default.Equals(actual, expected), $"expected '{expected}' got '{actual}'");
+string L(string body) => "[Wed Dec 09 06:31:12 2026] " + body;
+
+// ---------- log lines ----------
+var z = LogParser.ParseLine(L("You have entered The Estate of Unrest 4 (Refined)."));
+Eq("zone instance suffix", z?.Zone, "The Estate of Unrest");
+Eq("zone raw kept", z?.Raw, "The Estate of Unrest 4 (Refined)");
+Eq("zone solo suffix", LogParser.ParseLine(L("You have entered Chardok - Solo 4 (Refined)."))?.Zone, "Chardok");
+Eq("zone plain", LogParser.ParseLine(L("You have entered Lake of Ill Omen."))?.Zone, "Lake of Ill Omen");
+Check("levitation area ignored", LogParser.ParseLine(L("You have entered an area where levitation effects do not function.")) == null);
+var t = LogParser.ParseLine(L("You have entered Lake of Ill Omen."))!.Ts;
+Eq("timestamp", DateTimeOffset.FromUnixTimeMilliseconds(t).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), "2026-12-09 06:31:12");
+var l1 = LogParser.ParseLine(L("--You have looted a Fleshbound Tome from a dark elf corruptor's corpse.--"));
+Eq("classic loot item", l1?.Item, "Fleshbound Tome");
+Eq("classic loot from", l1?.From, "a dark elf corruptor's corpse");
+Eq("classic loot no from", LogParser.ParseLine(L("--You have looted an Eye of Kaiaren.--"))?.Item, "Eye of Kaiaren");
+var l2 = LogParser.ParseLine(L("You looted 3 Mote of Major Potential from Reward Chest and stored it in your currency"));
+Eq("eql loot item", l2?.Item, "Mote of Major Potential");
+Eq("eql loot count", l2?.Count, 3);
+Eq("eql loot article", LogParser.ParseLine(L("You looted a Bloodbeast Tooth from an impervious bloodbeast's corpse."))?.Item, "Bloodbeast Tooth");
+var g = LogParser.ParseLine(L("You have been given: Void-Touched Potential"));
+Eq("given", g?.Item, "Void-Touched Potential"); Eq("given via", g?.Via, "given");
+var f = LogParser.ParseLine(L("You have scrounged up a Rose of Firiona."));
+Eq("forage", f?.Item, "Rose of Firiona"); Eq("forage via", f?.Via, "forage");
+Eq("receive", LogParser.ParseLine(L("You receive a Worn Note from Telin Darkforest."))?.Item, "Worn Note");
+Check("money ignored", LogParser.ParseLine(L("You receive 3 platinum, 2 gold from the corpse.")) == null);
+Check("money ignored 2", LogParser.ParseLine(L("You receive 12 platinum from Kargek.")) == null);
+Check("garbage ignored", LogParser.ParseLine("garbage") == null);
+Check("chat ignored", LogParser.ParseLine(L("Kaelar says, 'You have entered my heart.'")) == null);
+
+// ---------- file names ----------
+Eq("log name char", LogParser.LogFileInfo("eqlog_Kaelar_legends.txt")?.Char, "Kaelar");
+Eq("log name server", LogParser.LogFileInfo("eqlog_Kaelar_legends.txt")?.Server, "legends");
+Eq("inv name 1", LogParser.InventoryFileChar("Kaelar-Inventory.txt"), "Kaelar");
+Eq("inv name 2", LogParser.InventoryFileChar("Kaelar_legends-Inventory.txt"), "Kaelar");
+Eq("inv name 3", LogParser.InventoryFileChar("Kaelar-Inventory-20261209-063000.txt"), "Kaelar");
+Check("inv name other", LogParser.InventoryFileChar("eqclient.ini") == null);
+
+// ---------- inventory ----------
+var inv = InventoryParser.Parse("Location\tName\tID\tCount\tSlots\r\nCharm\tEmpty\t0\t0\t0\r\nGeneral1\tBackpack\t17005\t1\t8\r\nGeneral1-Slot1\tShiny Tin Bowl\t12345\t1\t0\r\nBank3-Slot2\tRed Dragon Scales\t222\t2\t0\r\n");
+Eq("inventory count", inv.Count, 3);
+Eq("inventory name", inv[1].Name, "Shiny Tin Bowl");
+Eq("inventory qty", inv[2].Count, 2);
+Eq("inventory loc", inv[2].Loc, "Bank3-Slot2");
+
+// ---------- tracker end to end on a fake game folder ----------
+var root = Path.Combine(Path.GetTempPath(), "eqlt-" + Guid.NewGuid().ToString("N"));
+var game = Path.Combine(root, "EverQuest Legends");
+var logs = Path.Combine(game, "Logs");
+Directory.CreateDirectory(logs);
+var logFile = Path.Combine(logs, "eqlog_Kaelar_legends.txt");
+File.WriteAllText(logFile, L("Welcome to EverQuest!") + "\r\n" + L("You have entered East Cabilis.") + "\r\n" + L("--You have looted a Jade Reaver from a black reaver's corpse.--") + "\r\n");
+File.WriteAllText(Path.Combine(game, "Kaelar-Inventory.txt"), "Location\tName\tID\tCount\tSlots\r\nGeneral1-Slot1\tShiny Tin Bowl\t2\t1\t0\r\n");
+
+var tr = new Tracker();
+var events = new List<string>();
+int statusCount = 0;
+tr.EventsReady += b => events.AddRange(b.Select(e => JsonSerializer.Serialize(e)));
+tr.StatusChanged += () => statusCount++;
+Eq("logs dir found", GameFolder.LogsDirFor(game), logs);
+Eq("logs dir direct", GameFolder.LogsDirFor(logs), logs);
+tr.SetGameDir(game);
+tr.PollLog();
+Check("char event", events.Any(e => e.Contains("\"type\":\"char\"") && e.Contains("\"char\":\"Kaelar\"")), string.Join("\n", events));
+Check("initial zone", events.Any(e => e.Contains("\"zone\":\"East Cabilis\"") && e.Contains("\"initial\":true")), string.Join("\n", events));
+Check("history loot not replayed", !events.Any(e => e.Contains("Jade Reaver")));
+Eq("status zone", tr.Status.Zone, "East Cabilis");
+events.Clear();
+File.AppendAllText(logFile, L("You have entered Burning Wood.") + "\r\n" + L("--You have looted a Worn Note from Telin's corpse.--") + "\r\n" + L("partial line no newline"));
+tr.PollLog();
+Check("live zone", events.Any(e => e.Contains("\"zone\":\"Burning Wood\"") && e.Contains("\"initial\":false")), string.Join("\n", events));
+Check("live loot", events.Any(e => e.Contains("\"item\":\"Worn Note\"") && e.Contains("\"char\":\"Kaelar\"")), string.Join("\n", events));
+events.Clear();
+File.AppendAllText(logFile, "\r\n" + L("You have scrounged up a Rose of Firiona.") + "\r\n");
+tr.PollLog();
+Check("partial line completed", events.Count == 1 && events[0].Contains("Rose of Firiona"), string.Join("\n", events));
+events.Clear();
+tr.PollInventory(true);
+Check("inventory event", events.Any(e => e.Contains("\"type\":\"inventory\"") && e.Contains("Shiny Tin Bowl")), string.Join("\n", events));
+Check("inventory status", tr.Status.Inventories.ContainsKey("kaelar"));
+events.Clear();
+tr.PollInventory(false);
+Eq("inventory unchanged not re-sent", events.Count, 0);
+var scan = await tr.ScanHistoryAsync();
+Check("scan ok", scan.Ok);
+Eq("scan loot lines", scan.Loot.Count, 3);
+// switching characters: a newer log for another character takes over
+var alt = Path.Combine(logs, "eqlog_Altie_legends.txt");
+File.WriteAllText(alt, L("You have entered The Overthere.") + "\r\n");
+File.SetLastWriteTimeUtc(alt, DateTime.UtcNow.AddSeconds(5));
+events.Clear();
+tr.PollLog();
+Check("switch char", events.Any(e => e.Contains("\"char\":\"Altie\"")), string.Join("\n", events));
+Eq("status char", tr.Status.Char, "Altie");
+// cleared log
+File.WriteAllText(alt, "");
+File.SetLastWriteTimeUtc(alt, DateTime.UtcNow.AddSeconds(10));
+tr.PollLog();
+File.AppendAllText(alt, L("You have entered The Overthere.") + "\r\n");
+File.SetLastWriteTimeUtc(alt, DateTime.UtcNow.AddSeconds(15));
+events.Clear();
+tr.PollLog();
+Check("log cleared then resumed", events.Any(e => e.Contains("The Overthere")), string.Join("\n", events));
+// game folder without Logs yet
+var empty = Path.Combine(root, "Empty"); Directory.CreateDirectory(empty);
+tr.SetGameDir(empty);
+Check("missing logs error", tr.Status.Error.Contains("/log on"));
+try { Directory.Delete(root, true); } catch { }
+
+Console.WriteLine($"{passed} passed, {failed} failed");
+return failed == 0 ? 0 : 1;

@@ -1,0 +1,461 @@
+'use strict';
+{
+const api = window.eql;
+const { CONT, Q } = window.EQDATA;
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+// ---------- zones ----------
+const Z2C = {}; for (const c in CONT) for (const z of CONT[c]) Z2C[z] = c;
+const zn = s => String(s).toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '');
+// In-game zone names (as written in "You have entered ...") that differ from the names used here.
+const ZONE_ALIAS = {
+  'Western Plains of Karana': 'West Karana', 'Western Karana': 'West Karana',
+  'Eastern Plains of Karana': 'East Karana', 'Eastern Karana': 'East Karana',
+  'Northern Plains of Karana': 'North Karana', 'Northern Karana': 'North Karana',
+  'Southern Plains of Karana': 'South Karana', 'Southern Karana': 'South Karana',
+  'Qeynos Aqueduct System': 'Qeynos Aqueducts', 'Qeynos Catacombs': 'Qeynos Aqueducts',
+  'South Qeynos': 'Qeynos', 'North Qeynos': 'Qeynos', 'Qeynos Hills': 'Qeynos',
+  'Neriak - Foreign Quarter': 'Neriak', 'Neriak - Commons': 'Neriak', 'Neriak - 3rd Gate': 'Neriak', 'Neriak Third Gate': 'Neriak', 'Neriak Foreign Quarter': 'Neriak', 'Neriak Commons': 'Neriak',
+  'Northern Felwithe': 'Felwithe', 'Southern Felwithe': 'Felwithe', 'North Felwithe': 'Felwithe', 'South Felwithe': 'Felwithe',
+  'Kaladim': 'North Kaladim', 'Northern Kaladim': 'North Kaladim',
+  'Erudin Palace': 'Erudin', 'Ruins of Old Guk': 'Lower Guk', 'Lower Guk': 'Lower Guk', 'Old Guk': 'Lower Guk',
+  'City of Guk': 'Upper Guk', 'Guk': 'Upper Guk', 'Upper Guk': 'Upper Guk',
+  'Burning Wood': 'Burning Woods', 'Crypt of Dalnir': 'Dalnir\'s Crypt', 'East Cabilis': 'Cabilis East',
+  'Ruins of Sebilis': 'Old Sebilis', 'Sebilis': 'Old Sebilis', 'Castle Mistmoore': 'Mistmoore',
+  'Oasis of Marr': 'Oasis of Maar', 'Southern Desert of Ro': 'South Desert of Ro', 'South Ro': 'South Desert of Ro',
+  'Splitpaw Lair': 'Splitpaw', 'Permafrost Caverns': 'Permafrost', 'Permafrost Keep': 'Permafrost',
+  'Solusek\'s Eye': 'Solusek\'s Eye', 'Solusek A': 'Solusek\'s Eye', 'Solusek B': 'Nagafen\'s Lair',
+  'Lavastorm': 'Lavastorm Mountains', 'Skyfire': 'Skyfire Mountains', 'Butcherblock': 'Butcherblock Mountains',
+  'Steamfont': 'Steamfont Mountains', 'Rathe': 'Rathe Mountains', 'Kithicor Woods': 'Kithicor Forest',
+  'North Freeport': 'North Freeport', 'Freeport Sewers': 'North Freeport', 'Kedge': 'Kedge Keep',
+  'Toxxulia': 'Toxxulia Forest', 'Paineel': 'Paineel', 'Dreadlands': 'Dreadlands', 'Overthere': 'The Overthere',
+  'Lake Rathe': 'Lake Rathetear', 'West Commons': 'West Commonlands', 'East Commons': 'East Commonlands',
+  'Temple of Sol Ro': 'Temple of Solusek Ro', 'Erudin Crossing': 'Erud\'s Crossing'
+};
+const ZIDX = {};
+for (const z in Z2C) ZIDX[zn(z)] = z;
+for (const k in ZONE_ALIAS) ZIDX[zn(k)] = ZONE_ALIAS[k];
+const mapZone = name => (name ? ZIDX[zn(name)] || null : null);
+
+// ---------- item matching ----------
+const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/^(an?|the)\s+/, '').replace(/[^a-z0-9]/g, '');
+const ITEM_ALIAS = {
+  '3 Bore Axes of the Spirit': ['Bore Axe of the Spirit', 'Bore Axes of the Spirit'],
+  'Diamond, Jacinth, Black Sapphire': ['Jacinth', 'Black Sapphire'],
+  'Two Rebreathers': ['Rebreather'],
+  '2 Pulsing Green Stones': ['Pulsing Green Stone'],
+  'Darkforge Breastplate, Greaves, Helm + 900pp': ['Darkforge Breastplate', 'Darkforge Greaves', 'Darkforge Helm'],
+  'Torn Pages of Mastery (Earth, Fire, Water, Wind)': ['Torn Page of Mastery', 'Torn Page of Mastery: Earth', 'Torn Page of Mastery: Fire', 'Torn Page of Mastery: Water', 'Torn Page of Mastery: Wind', 'Torn Page of Mastery Earth', 'Torn Page of Mastery Fire', 'Torn Page of Mastery Water', 'Torn Page of Mastery Wind'],
+  'Torn Page pg 2': ['Torn Page of Magi\'kot pg 2', 'Torn Page of Magi\'kot pg. 2'],
+  'Torn Page pg 3': ['Torn Page of Magi\'kot pg 3', 'Torn Page of Magi\'kot pg. 3'],
+  'Blood & Heart of Kyrenna': ['Blood of Kyrenna', 'Heart of Kyrenna'],
+  'Red Dragon Scales': ['Red Dragon Scales', 'Red Dragon Scale'],
+  'White Dragon Scales': ['White Dragon Scales', 'White Dragon Scale'],
+  'Green Dragon Scales': ['Green Dragon Scales', 'Green Dragon Scale'],
+  'Metal Bits': ['Metal Bits', 'Metal Bit'],
+  'Crushed Pot → Ancient Pattern': ['Ancient Pattern'],
+  'Grocery List / Receipt': ['Receipt'],
+  'Black Fur Boots + booklet': ['Black Fur Boots'],
+  'Soul Leech': ['Soul Leech', 'Soul Leech, Dark Sword of Blood'],
+  'Celestial Fists (book)': ['Celestial Fists'],
+  'Ornate Sea Shell (v2)': [],
+  'Six City of Mist reports': [],
+  'Three Lizardman books': [],
+  'Raving Goblinmaster\'s location': [],
+  'Camin\'s clues': [],
+  'Fiery Avenger': ['Fiery Avenger'],
+  // Beastlord: the looted totem and the scout's wrapped version both count
+  'Wrapped Ice Bear Totem': ['Wrapped Ice Bear Totem', 'Totem of the Ice Bear'],
+  'Wrapped Wolf Totem': ['Wrapped Wolf Totem', 'Totem of the Wolf'],
+  'Wrapped Spider Totem': ['Wrapped Spider Totem', 'Totem of the Spider'],
+  'Wrapped Alligator Totem': ['Wrapped Alligator Totem', 'Totem of the Alligator'],
+  'Wrapped Totem of the Watcher': ['Wrapped Totem of the Watcher', 'Totem of the Watcher'],
+  'Wrapped Gorilla Totem': ['Wrapped Gorilla Totem', 'Totem of the Gorilla'],
+  '6 Shards of Broken Glass': ['Shard of Broken Glass', 'Shards of Broken Glass'],
+  '2 Gems of the Void': ['Gem of the Void', 'Gems of the Void'],
+  'Two Claws of the Savage Spirit': ['Claw of the Savage Spirit'],
+  'Dumul\'s assignment': [],
+  'Scout Sihmoj\'s bag': [],
+  'Grimling Officer\'s scalp': ['Grimling Officer\'s Scalp', 'Scalp of the Grimling Officer']
+};
+// Same-named items where holding one doesn't mean the other step is done.
+const NOAUTO = new Set(['monk-3-1', 'beastlord-5-1']); // final rewards that share a name with an earlier step's item
+function namesFor(label) {
+  if (ITEM_ALIAS[label]) return ITEM_ALIAS[label];
+  return label.replace(/\s*\([^)]*\)/g, '').split(/\s+(?:\+|\/|→)\s+/).map(s => s.trim()).filter(Boolean);
+}
+const GIDX = {};
+for (const c of Q) c.s.forEach((sec, si) => sec[1].forEach((st, i) => {
+  st.id = c.k + '-' + si + '-' + i;
+  st.names = NOAUTO.has(st.id) ? [] : namesFor(st[0]).map(norm);
+  for (const n of st.names) (GIDX[n] = GIDX[n] || []).push({ c, id: st.id });
+}));
+const BY = {}; for (const c of Q) BY[c.k] = c;
+
+// ---------- state ----------
+const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {} });
+let S = { v: 2, active: 'Default', profiles: { Default: blankProfile() }, opts: { follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, activity: [], invSeen: {} };
+let status = {}, cur = { raw: '', zone: '', mapped: null }, sel = null, tab = 'here', unread = 0;
+const held = {};     // charLower -> Set(norm item names)
+const otherLoot = []; // recent loot lines that matched nothing
+let saveT = null;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => api.saveState(S), 400); }
+const P = () => S.profiles[S.active] || (S.profiles[S.active] = blankProfile());
+function profileFor(name) {
+  if (!name) return P();
+  const key = Object.keys(S.profiles).find(k => k.toLowerCase() === name.toLowerCase());
+  if (key) return S.profiles[key];
+  return (S.profiles[name] = blankProfile());
+}
+function profileKey(name) { return Object.keys(S.profiles).find(k => k.toLowerCase() === String(name).toLowerCase()) || name; }
+
+function steps(c, prof) {
+  prof = prof || P();
+  const out = [];
+  c.s.forEach(sec => sec[1].forEach(st => out.push({ id: st.id, sec: sec[0], t: st[0], src: st[1], z: st[2], c, names: st.names })));
+  for (const x of (prof.custom[c.k] || [])) out.push({ id: x.id, sec: 'Your added steps', t: x.t, src: x.src, z: x.z, c, cu: 1, names: [norm(x.t)] });
+  return out;
+}
+const prog = c => { const a = steps(c); return [a.filter(x => P().done[x.id]).length, a.length]; };
+const activeClasses = prof => { prof = prof || P(); return prof.tracked.length ? Q.filter(c => prof.tracked.includes(c.k)) : Q; };
+function hits(prof, n) {
+  const out = (GIDX[n] || []).slice();
+  for (const k in prof.custom) for (const x of prof.custom[k]) if (norm(x.t) === n) out.push({ c: BY[k], id: x.id });
+  return prof.tracked.length ? out.filter(h => prof.tracked.includes(h.c.k)) : out;
+}
+function stepLabel(id) {
+  for (const c of Q) for (const x of steps(c)) if (x.id === id) return c.n + ': ' + x.t;
+  return id;
+}
+
+// ---------- activity ----------
+function addAct(kind, text, sub, undo) {
+  S.activity.unshift({ t: Date.now(), kind, text, sub: sub || '', undo: undo || null });
+  if (S.activity.length > 200) S.activity.length = 200;
+  if (tab !== 'activity') { unread++; }
+}
+let toastT = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
+
+// ---------- incoming events ----------
+function mark(prof, id, how) {
+  if (prof.done[id] || prof.dismiss[id]) return false;
+  prof.done[id] = 1; prof.auto[id] = how; return true;
+}
+function onLoot(ev, scan) {
+  const name = ev.char || S.active;
+  const prof = profileFor(name);
+  const h = hits(prof, norm(ev.item));
+  if (!h.length) { if (!ev.history) { otherLoot.unshift({ t: Date.now(), item: ev.item, from: ev.from, via: ev.via }); if (otherLoot.length > 40) otherLoot.length = 40; } return; }
+  if (!S.opts.autoLoot) { if (!ev.history) addAct('loot', 'Looted ' + ev.item, 'Auto-check from loot is off', null); return; }
+  const ids = [];
+  for (const x of h) {
+    if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
+    if (mark(prof, x.id, 'loot')) ids.push(x.id);
+  }
+  if (scan) { scan.items++; scan.ids.push(...ids); return; }
+  const who = profileKey(name);
+  if (ids.length) {
+    addAct('loot', (ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ') + ev.item, 'Checked off ' + ids.map(stepLabel).join(' · ') + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids });
+    toast('Epic item: ' + ev.item + ' ✓');
+  } else addAct('loot', 'Looted ' + ev.item, 'Already checked off for ' + h.map(x => x.c.n).join(', '), null);
+}
+function onInventory(ev) {
+  const prof = profileFor(ev.char);
+  const who = profileKey(ev.char);
+  const set = new Set(ev.items.map(i => norm(i.name)));
+  held[ev.char.toLowerCase()] = set;
+  const seenKey = ev.char.toLowerCase();
+  const fresh = S.invSeen[seenKey] !== ev.mtime;
+  S.invSeen[seenKey] = ev.mtime;
+  if (!S.opts.autoInv) return;
+  const ids = [], found = new Set();
+  for (const n of set) for (const x of hits(prof, n)) { found.add(x.id); if (mark(prof, x.id, 'inv')) ids.push(x.id); }
+  if (fresh || ids.length) addAct('inv', 'Read inventory for ' + who, found.size + ' epic item' + (found.size === 1 ? '' : 's') + ' in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : ''), ids.length ? { prof: who, ids } : null);
+  if (ids.length) toast(who + "'s inventory: " + ids.length + ' epic step' + (ids.length === 1 ? '' : 's') + ' checked off');
+}
+function onZone(ev) {
+  cur = { raw: ev.raw, zone: ev.zone, mapped: mapZone(ev.zone) };
+  S.lastZone = cur;
+  if (ev.initial) return;
+  const n = cur.mapped ? zoneSteps(cur.mapped, !S.opts.hereAll).filter(x => !P().done[x.id]).length : 0;
+  if (n) toast('Entered ' + cur.zone + ': ' + n + ' epic step' + (n === 1 ? '' : 's') + ' here');
+  if (S.opts.follow) { if (tab !== 'here') showTab('here'); }
+}
+function onChar(ev) {
+  if (!ev.char || !S.opts.followChar) return;
+  const keys = Object.keys(S.profiles);
+  // First real character: adopt whatever was set up under "Default".
+  if (keys.length === 1 && keys[0] === 'Default' && !S.profiles[ev.char]) {
+    S.profiles[ev.char] = S.profiles.Default; delete S.profiles.Default;
+  }
+  profileFor(ev.char);
+  const k = profileKey(ev.char);
+  if (S.active !== k) { S.active = k; sel = null; addAct('char', 'Now following ' + k, 'From ' + (ev.server ? 'server ' + ev.server : 'the active log'), null); }
+}
+let ready = false; const pending = [];
+api.onEvents(batch => { if (!ready) { pending.push(batch); return; } handleBatch(batch); });
+function handleBatch(batch) {
+  let scan = null;
+  if (batch.length && batch[0].history && batch[0].type === 'loot') scan = { items: 0, ids: [] };
+  for (const ev of batch) {
+    if (ev.type === 'char') onChar(ev);
+    else if (ev.type === 'zone') { if (!ev.history) onZone(ev); }
+    else if (ev.type === 'loot') onLoot(ev, scan);
+    else if (ev.type === 'inventory') onInventory(ev);
+  }
+  if (scan) {
+    addAct('scan', 'Scanned the whole log', scan.items + ' epic loot line' + (scan.items === 1 ? '' : 's') + ' found, ' + scan.ids.length + ' step' + (scan.ids.length === 1 ? '' : 's') + ' newly checked off', scan.ids.length ? { prof: S.active, ids: scan.ids } : null);
+    toast('Log scan done: ' + scan.ids.length + ' steps checked off');
+  }
+  save(); renderAll();
+}
+api.onStatus(st => { status = st || {}; if (st && st.zoneRaw && st.zoneRaw !== cur.raw) cur = { raw: st.zoneRaw, zone: st.zone, mapped: mapZone(st.zone) }; renderStrip(); if (tab === 'settings') renderSettings(); });
+
+// ---------- rendering helpers ----------
+function isHeld(x) {
+  const set = held[S.active.toLowerCase()];
+  return !!(set && x.names && x.names.some(n => set.has(n)));
+}
+function stepRow(x, mode) {
+  const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : '') + (isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const uid = 's_' + x.id + '_' + mode;
+  let right = '';
+  if (mode === 'class') right = (x.cu ? `<button class="del" data-del="${esc(x.id)}">Remove</button>` : '') + `<button class="zc${k ? ' k' : ''}${here ? ' here' : ''}" data-z="${esc(x.z)}">${esc(x.z)}</button>`;
+  else right = `<span class="cl">${esc(x.c.n)}</span>`;
+  return `<div class="step${d ? ' done' : ''}"><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span></label><span class="right">${right}</span></div>`;
+}
+function zoneSteps(z, trackedOnly) {
+  const out = [];
+  for (const c of (trackedOnly ? activeClasses() : Q)) for (const x of steps(c)) if (x.z === z) out.push(x);
+  return out;
+}
+const fmtTime = t => { const d = new Date(t), now = new Date(); const tm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? tm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + tm; };
+const base = p => String(p || '').split(/[\\/]/).pop();
+
+// ---------- header ----------
+function renderStrip() {
+  const cs = $('charSel');
+  cs.innerHTML = Object.keys(S.profiles).sort().map(k => `<option ${k === S.active ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  let d = 0, t = 0; for (const c of activeClasses()) { const p = prog(c); d += p[0]; t += p[1]; }
+  $('totPct').textContent = (t ? Math.round(d / t * 100) : 0) + '%';
+  $('totTxt').textContent = d + '/' + t + ' steps · ' + (P().tracked.length ? P().tracked.map(k => BY[k].n).join(', ') : 'no class starred');
+  $('zoneTxt').textContent = cur.raw ? 'Zone: ' + cur.zone : 'Zone unknown';
+  const ld = $('logDot');
+  if (status.error) { ld.className = 'dot ' + (status.gameDir ? 'warn' : 'bad'); $('logTxt').textContent = status.error; }
+  else if (status.logFile) { ld.className = 'dot ok'; $('logTxt').textContent = 'Reading ' + base(status.logFile); }
+  else { ld.className = 'dot'; $('logTxt').textContent = 'Looking for your log…'; }
+  const inv = (status.inventories || {})[S.active.toLowerCase()];
+  $('invDot').className = 'dot ' + (inv ? 'ok' : '');
+  $('invTxt').textContent = inv ? 'Inventory: ' + inv.count + ' items · ' + fmtTime(inv.mtime) : 'No inventory file for ' + S.active;
+  const b = $('actBadge'); b.hidden = !unread; b.textContent = unread;
+  const up = $('updPill'); up.hidden = !status.updateReady; if (status.updateReady) up.textContent = 'Version ' + status.updateReady + ' is ready: restart to install';
+}
+
+// ---------- Here ----------
+function renderHere() {
+  const v = $('v-here');
+  if (!cur.raw) {
+    v.innerHTML = `<div class="card"><h2 style="font-size:26px">Waiting for your log</h2><p class="hint" style="font-size:15px">Type <code>/log on</code> in game, then zone once. When the log shows you entering a zone, this page will list every epic item, mob and NPC to look for there.</p><div class="tools"><button class="btn" data-tab-go="settings">Check the game folder</button><button class="btn" data-tab-go="zone">Browse all zones</button></div></div>`;
+    return;
+  }
+  const z = cur.mapped;
+  const list = z ? zoneSteps(z, !S.opts.hereAll) : [];
+  const left = list.filter(x => !P().done[x.id]);
+  const groups = {};
+  for (const x of list) (groups[x.c.n] = groups[x.c.n] || []).push(x);
+  const other = z && !S.opts.hereAll && P().tracked.length ? zoneSteps(z, false).filter(x => !P().tracked.includes(x.c.k) && !P().done[x.id]).length : 0;
+  v.innerHTML = `<div class="here-hd"><div><h2>${esc(cur.zone)}</h2><div class="sub">${z ? esc(Z2C[z]) + (z !== cur.zone ? ' · listed as ' + esc(z) : '') : 'No epic steps take place here'}${cur.raw !== cur.zone ? ' · ' + esc(cur.raw) : ''}</div></div>${z ? `<div class="bignum">${left.length}<span>still needed here</span></div>` : ''}</div>
+  <div class="row" style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="hereAll" ${S.opts.hereAll ? 'checked' : ''}> Show all classes</label><label class="chk"><input type="checkbox" id="followZ" ${S.opts.follow ? 'checked' : ''}> Jump here when I zone</label></div>
+  ${!list.length ? `<div class="card"><p class="empty">${z ? 'Nothing for ' + (S.opts.hereAll || !P().tracked.length ? 'any class' : 'your starred classes') + ' in this zone.' + (other ? ' Other classes have ' + other + ' step' + (other === 1 ? '' : 's') + ' here.' : '') : 'None of the 16 epic quests send you to ' + esc(cur.zone) + '. Zone into one of the listed zones, or browse the By zone tab.'}</p></div>` :
+  Object.keys(groups).map(n => { const g = groups[n].sort((a, b) => (P().done[a.id] ? 1 : 0) - (P().done[b.id] ? 1 : 0)); return `<div class="card cls-group"><h3>${esc(n)} <span style="font:600 13px 'Source Sans 3';color:var(--mute)">${g.filter(x => !P().done[x.id]).length} left</span></h3>${g.map(x => stepRow(x, 'zone')).join('')}</div>`; }).join('')}
+  ${other ? `<p class="hint">${other} more step${other === 1 ? '' : 's'} here for classes you haven't starred.</p>` : ''}`;
+}
+
+// ---------- By class ----------
+function renderTiles() {
+  $('tiles').innerHTML = Q.map(c => { const [d, t] = prog(c); const tr = P().tracked.includes(c.k); return `<div class="tile" role="button" tabindex="0" data-c="${c.k}" aria-pressed="${sel === c.k}"><button class="star" data-star="${c.k}" aria-pressed="${tr}" aria-label="Star ${esc(c.n)}">${tr ? '★' : '☆'}</button><h3>${esc(c.n)}</h3><small>${esc(c.w)}</small><div class="bar"><i style="width:${t ? d / t * 100 : 0}%"></i></div><span class="pc">${d} / ${t}${d === t && t ? ' · done' : ''}</span></div>`; }).join('');
+}
+function renderDetail() {
+  const c = BY[sel]; if (!c) { $('detail').innerHTML = ''; return; }
+  const all = steps(c), secs = [];
+  for (const x of all) { let g = secs.find(s => s[0] === x.sec); if (!g) secs.push(g = [x.sec, []]); g[1].push(x); }
+  const p = P();
+  $('detail').innerHTML = `<div class="det" id="det"><div class="dh"><div><h2>${esc(c.n)}</h2><div class="wpn">${esc(c.w)}</div></div><button class="btn" data-url="https://eqlwiki.com/${c.u}">Full walkthrough on EQL Wiki ↗</button></div>
+  <div class="meta"><div><span>Starts with</span>${esc(c.st)}</div><div><span>Final turn-in</span>${esc(c.fin)}</div><div><span>Progress (${esc(S.active)})</span>${prog(c)[0]} of ${all.length} steps</div></div>
+  ${c.note ? `<p class="wnote">${esc(c.note)}</p>` : ''}
+  ${secs.map(g => { const d = g[1].filter(x => p.done[x.id]).length; return `<div class="sec"><h3>${esc(g[0])}<em>${d}/${g[1].length}</em></h3>${g[1].map(x => stepRow(x, 'class')).join('')}</div>`; }).join('')}
+  <span class="lbl">Add a step (for Rulers of Kunark changes you find)</span>
+  <form class="add" id="addF"><input type="text" id="aT" placeholder="Item name, exactly as in game" required><input type="text" id="aS" placeholder="NPC / mob / how"><select class="f" id="aZ">${Object.keys(CONT).map(cn => `<optgroup label="${cn}">${CONT[cn].map(z => `<option${z === cur.mapped ? ' selected' : ''}>${esc(z)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri">Add step</button></form>
+  <label class="lbl" for="nt">Notes for ${esc(c.n)}</label><textarea id="nt" placeholder="Camp times, who has which drop, changes you've noticed…">${esc(p.notes[c.k] || '')}</textarea>
+  <div class="tools"><button class="btn" id="star2">${p.tracked.includes(c.k) ? '★ Starred' : '☆ Star this class'}</button><button class="btn warn" id="rst">Reset ${esc(c.n)} progress</button></div></div>`;
+}
+
+// ---------- By zone ----------
+function renderZones() {
+  const q = $('q').value.trim().toLowerCase(), hide = $('fHide').checked, ko = $('fK').checked, tr = $('fTr').checked;
+  const map = {};
+  for (const c of (tr ? activeClasses() : Q)) for (const x of steps(c)) {
+    if (hide && P().done[x.id]) continue;
+    if (ko && Z2C[x.z] !== 'Kunark') continue;
+    if (q && !(x.t + ' ' + x.src + ' ' + x.z + ' ' + x.c.n).toLowerCase().includes(q)) continue;
+    (map[x.z] = map[x.z] || []).push(x);
+  }
+  let h = '';
+  for (const cn of Object.keys(CONT)) {
+    const zs = CONT[cn].filter(z => map[z]).sort((a, b) => (b === cur.mapped) - (a === cur.mapped) || map[b].length - map[a].length);
+    if (!zs.length) continue;
+    h += `<div class="cont"><h2>${cn}</h2><div class="zones">${zs.map(z => `<div class="zone${z === cur.mapped ? ' cur' : ''}" data-zone="${esc(z)}"><h3>${esc(z)}${z === cur.mapped ? ' · you are here' : ''}<em>${map[z].length} to find</em></h3>${map[z].map(x => stepRow(x, 'zone')).join('')}</div>`).join('')}</div></div>`;
+  }
+  $('zoneOut').innerHTML = h || '<p class="empty">Nothing left to find with these filters.</p>';
+}
+
+// ---------- Activity ----------
+function renderActivity() {
+  const a = S.activity;
+  $('v-activity').innerHTML = `<div class="card"><h3>What the tracker has picked up</h3>${a.length ? `<ul class="feed">${a.map((e, i) => `<li><time>${esc(fmtTime(e.t))}</time><div class="what"><b>${esc(e.text)}</b><small>${esc(e.sub)}</small></div>${e.undo && e.undo.ids.length ? `<button class="btn" data-undo="${i}">Undo</button>` : '<span></span>'}</li>`).join('')}</ul>` : '<p class="empty">Nothing yet. Loot an epic item, forage one, or run <code>/outputfile inventory</code> in game.</p>'}</div>
+  <div class="card"><h3>Other loot seen this session</h3><p class="hint">Items from your log that aren't on any epic list. If an epic item shows up here, its in-game name differs from the list: add it as a step on that class with the exact name.</p>${otherLoot.length ? `<ul class="feed">${otherLoot.map(o => `<li><time>${esc(fmtTime(o.t))}</time><div class="what"><b>${esc(o.item)}</b><small>${esc(o.via)}${o.from ? ' from ' + esc(o.from) : ''}</small></div><span></span></li>`).join('')}</ul>` : '<p class="empty" style="padding:12px 0">None yet.</p>'}</div>`;
+}
+
+// ---------- Settings ----------
+function renderSettings() {
+  const st = status, o = S.opts;
+  const invs = Object.values(st.inventories || {});
+  $('v-settings').innerHTML = `<div class="set">
+  <div class="card"><h3>EverQuest Legends folder</h3><div class="row"><div class="path">${esc(st.gameDir || 'Not found yet')}</div></div>
+  <p class="hint">${st.logsDir ? 'Logs: ' + esc(st.logsDir) : 'Pick the folder you installed EverQuest Legends to (the one with a Logs folder inside), or the Logs folder itself.'}</p>
+  <div class="tools"><button class="btn pri" id="pick">Choose folder…</button><button class="btn" id="auto">Auto-detect</button>${st.gameDir ? '<button class="btn" id="openDir">Open in Explorer</button>' : ''}</div></div>
+  <div class="card"><h3>Log file</h3><p>${st.logFile ? 'Following <code>' + esc(base(st.logFile)) + '</code>' + (st.char ? ' for <b>' + esc(st.char) + '</b>' : '') : esc(st.error || 'No log yet')}</p>
+  <p class="hint">The tracker follows whichever character's log was written most recently. Loot from before the tracker was running isn't counted until you scan.</p>
+  <div class="tools"><button class="btn" id="scan" ${st.logFile ? '' : 'disabled'}>Scan this whole log for past epic loot</button></div></div>
+  <div class="card"><h3>Inventory files</h3>${invs.length ? invs.map(i => `<p><b>${esc(i.char)}</b>: ${i.count} items · <code>${esc(base(i.file))}</code> · ${esc(fmtTime(i.mtime))}</p>`).join('') : '<p class="hint">None found. In game, type <code>/outputfile inventory</code>. It writes <code>Name-Inventory.txt</code> to your game folder, and the tracker reads it within a few seconds.</p>'}
+  <div class="tools"><button class="btn" id="rescan">Re-read inventory files</button></div></div>
+  <div class="card"><h3>Behaviour</h3>
+  <label class="chk"><input type="checkbox" data-opt="follow" ${o.follow ? 'checked' : ''}> Jump to the Here page when I change zones</label>
+  <label class="chk"><input type="checkbox" data-opt="followChar" ${o.followChar ? 'checked' : ''}> Switch character when I log in on another one</label>
+  <label class="chk"><input type="checkbox" data-opt="autoLoot" ${o.autoLoot ? 'checked' : ''}> Check off steps when I loot, forage or am given an epic item</label>
+  <label class="chk"><input type="checkbox" data-opt="autoInv" ${o.autoInv ? 'checked' : ''}> Check off steps for epic items in my inventory files</label>
+  <label class="chk"><input type="checkbox" data-opt="onTop" ${o.onTop ? 'checked' : ''}> Keep this window on top of the game</label>
+  <label class="chk"><input type="checkbox" data-opt="light" ${o.light ? 'checked' : ''}> Light theme</label>
+  <p class="hint">Auto-checking only touches the classes you've starred for that character (or every class if none are starred). If you untick something the tracker ticked, it won't tick it again from the same inventory.</p></div>
+  <div class="card"><h3>Characters</h3><p class="hint">Each character keeps its own progress, stars and notes.</p>
+  <form class="add" id="newChar"><input type="text" id="ncName" placeholder="Character name" required><button class="btn">Add character</button></form>
+  <div class="tools">${Object.keys(S.profiles).length > 1 ? `<button class="btn warn" id="delChar">Delete ${esc(S.active)}</button>` : ''}</div></div>
+  <div class="card"><h3>Backup</h3><p class="hint">Your progress is saved automatically on this PC. Copy it to move it to another PC.</p>
+  <div class="tools"><button class="btn" id="exp">Copy backup to clipboard</button></div>
+  <textarea id="impTxt" placeholder="Paste a backup here to restore it" style="margin-top:10px"></textarea><div class="tools"><button class="btn" id="imp">Restore from pasted backup</button></div></div>
+  <div class="card"><h3>About</h3><p>EQL Epic Tracker ${esc(st.version || '')}${st.updateReady ? ' · version ' + esc(st.updateReady) + ' downloaded, restart to install' : ''}</p><p class="hint">Updates download automatically from GitHub. If something isn't working, the app log helps track it down.</p><div class="tools"><button class="btn" id="appLog">Open the app log</button></div></div>
+  <p class="hint">Quest data: EverQuest Legends Wiki class epic pages and epic checklist, Dec 2026. Not affiliated with Daybreak or Game Jawn.</p></div>`;
+}
+
+function renderAll() {
+  document.documentElement.classList.toggle('light', !!S.opts.light);
+  renderStrip();
+  if (tab === 'here') renderHere();
+  else if (tab === 'class') { renderTiles(); renderDetail(); }
+  else if (tab === 'zone') renderZones();
+  else if (tab === 'activity') renderActivity();
+  else if (tab === 'settings') renderSettings();
+}
+function showTab(t, zone) {
+  tab = t;
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === t);
+  for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== 'v-' + t;
+  if (t === 'activity') unread = 0;
+  renderAll();
+  $('main').scrollTop = 0;
+  if (zone) {
+    const el = [...document.querySelectorAll('.zone')].find(e => e.dataset.zone === zone);
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
+}
+
+// ---------- interactions ----------
+function toggleStar(k) { const p = P(); p.tracked = p.tracked.includes(k) ? p.tracked.filter(x => x !== k) : [...p.tracked, k]; save(); renderAll(); }
+let armed = null;
+document.addEventListener('click', async e => {
+  const el = e.target.closest('button,[data-c],[data-tab-go]');
+  if (!el) return;
+  if (el.dataset.tab) return showTab(el.dataset.tab);
+  if (el.dataset.tabGo) return showTab(el.dataset.tabGo);
+  if (el.id === 'zonePill') return showTab('here');
+  if (el.dataset.star) { e.stopPropagation(); return toggleStar(el.dataset.star); }
+  if (el.dataset.c) { sel = sel === el.dataset.c ? null : el.dataset.c; renderTiles(); renderDetail(); if (sel) $('det').scrollIntoView({ block: 'start' }); return; }
+  if (el.dataset.z) { $('fTr').checked = false; $('fK').checked = false; $('q').value = ''; return showTab('zone', el.dataset.z); }
+  if (el.dataset.url) return api.openUrl(el.dataset.url);
+  if (el.dataset.del) { const id = el.dataset.del; P().custom[sel] = (P().custom[sel] || []).filter(x => x.id !== id); delete P().done[id]; save(); return renderAll(); }
+  if (el.dataset.undo) {
+    const a = S.activity[+el.dataset.undo]; if (!a || !a.undo) return;
+    const p = S.profiles[a.undo.prof]; if (p) for (const id of a.undo.ids) { delete p.done[id]; delete p.auto[id]; p.dismiss[id] = 1; }
+    a.undo = null; a.sub += ' (undone)'; save(); return renderAll();
+  }
+  switch (el.id) {
+    case 'star2': return toggleStar(sel);
+    case 'rst':
+      if (armed !== 'rst') { armed = 'rst'; el.textContent = 'Click again to confirm reset'; setTimeout(() => { if (armed === 'rst') { armed = null; renderAll(); } }, 3000); return; }
+      armed = null; for (const x of steps(BY[sel])) { delete P().done[x.id]; delete P().auto[x.id]; } save(); return renderAll();
+    case 'pick': status = await api.chooseFolder(); return renderAll();
+    case 'auto': status = await api.autodetect(); if (!status.gameDir) toast('Could not find EverQuest Legends. Use Choose folder.'); return renderAll();
+    case 'openDir': return api.openFolder();
+    case 'scan': el.disabled = true; el.textContent = 'Scanning…'; { const r = await api.scanLog(); if (!r.ok) toast(r.error); else if (!r.loot) toast('Scanned ' + r.lines + ' lines: no epic loot found'); } return renderAll();
+    case 'updPill': return api.applyUpdate();
+    case 'appLog': return api.openAppLog();
+    case 'rescan': status = await api.rescanInventory(); S.invSeen = {}; return renderAll();
+    case 'delChar':
+      if (armed !== 'del') { armed = 'del'; el.textContent = 'Click again to delete ' + S.active; setTimeout(() => { if (armed === 'del') { armed = null; renderAll(); } }, 3000); return; }
+      armed = null; delete S.profiles[S.active]; S.active = Object.keys(S.profiles)[0]; save(); return renderAll();
+    case 'exp': try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Backup copied to clipboard'); } catch (err) { toast('Could not copy'); } return;
+    case 'imp':
+      try { const n = JSON.parse($('impTxt').value); if (!n || !n.profiles) throw 0; S = Object.assign(S, n); save(); toast('Backup restored'); renderAll(); } catch (err) { toast('That doesn\'t look like a tracker backup'); }
+      return;
+  }
+});
+document.addEventListener('keydown', e => { const t = e.target.closest && e.target.closest('.tile'); if (t && e.target === t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.s) {
+    const p = P(), id = t.dataset.s;
+    if (t.checked) { p.done[id] = 1; delete p.dismiss[id]; }
+    else { delete p.done[id]; if (p.auto[id]) p.dismiss[id] = 1; delete p.auto[id]; }
+    save(); return renderAll();
+  }
+  if (t.id === 'charSel') { S.active = t.value; sel = null; save(); return renderAll(); }
+  if (t.id === 'hereAll') { S.opts.hereAll = t.checked; save(); return renderAll(); }
+  if (t.id === 'followZ') { S.opts.follow = t.checked; save(); return; }
+  if (t.dataset && t.dataset.opt) {
+    S.opts[t.dataset.opt] = t.checked;
+    if (t.dataset.opt === 'onTop') await api.setOnTop(t.checked);
+    save(); return renderAll();
+  }
+});
+for (const id of ['q', 'fHide', 'fK', 'fTr']) $(id).addEventListener('input', renderZones);
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'addF') {
+    const t = $('aT').value.trim(); if (!t) return;
+    (P().custom[sel] = P().custom[sel] || []).push({ id: sel + '-c' + Date.now(), t, src: $('aS').value.trim() || '—', z: $('aZ').value });
+    save(); renderAll();
+  } else if (e.target.id === 'newChar') {
+    const n = $('ncName').value.trim(); if (!n) return;
+    profileFor(n); S.active = profileKey(n); save(); renderAll();
+  }
+});
+let nT = null;
+document.addEventListener('input', e => { if (e.target.id !== 'nt') return; P().notes[sel] = e.target.value; clearTimeout(nT); nT = setTimeout(save, 500); });
+
+// ---------- start ----------
+(async () => {
+  const saved = await api.loadState();
+  if (saved && saved.profiles) { S = Object.assign(S, saved); S.opts = Object.assign({ follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, saved.opts || {}); }
+  for (const k in S.profiles) S.profiles[k] = Object.assign(blankProfile(), S.profiles[k]);
+  if (!S.profiles[S.active]) S.active = Object.keys(S.profiles)[0];
+  if (S.lastZone) cur = S.lastZone;
+  status = await api.getStatus();
+  if (!P().tracked.length && Object.values(P().done).length === 0) tab = 'class';
+  ready = true;
+  for (const b of pending.splice(0)) handleBatch(b);
+  showTab(tab);
+})();
+}

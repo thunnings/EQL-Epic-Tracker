@@ -1,0 +1,73 @@
+name: Build
+
+# Every push and pull request: run the tests and build an installer you can download from the run's artifacts.
+# Pushing a tag like v1.0.0: also publish a GitHub Release, which installed copies pick up as an automatic update.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test log and inventory parsing
+        run: dotnet run --project tests/EqlEpicTracker.Core.Tests -c Release
+
+      - name: Work out the version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          else { $v = "0.0.${{ github.run_number }}" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Build the app
+        run: dotnet publish src/EqlEpicTracker/EqlEpicTracker.csproj -c Release -r win-x64 --self-contained false -p:Version=${{ steps.ver.outputs.version }} -o publish
+
+      - name: Install Velopack
+        run: dotnet tool install -g vpk
+
+      - name: Fetch the previous release (for small delta updates)
+        if: github.ref_type == 'tag'
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Make the installer
+        run: >-
+          vpk pack
+          --packId EqlEpicTracker
+          --packVersion ${{ steps.ver.outputs.version }}
+          --packDir publish
+          --mainExe EqlEpicTracker.exe
+          --packTitle "EQL Epic Tracker"
+          --packAuthors "Travis"
+          --icon assets/icon.ico
+          --framework net8.0-x64-desktop,webview2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EqlEpicTracker-${{ steps.ver.outputs.version }}
+          path: Releases/
+
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        run: >-
+          vpk upload github
+          --repoUrl https://github.com/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          --publish
+          --releaseName "EQL Epic Tracker ${{ steps.ver.outputs.version }}"
+          --tag ${{ github.ref_name }}

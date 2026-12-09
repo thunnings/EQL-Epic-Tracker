@@ -1,0 +1,62 @@
+# EQL Epic Tracker
+
+A Windows companion for **EverQuest Legends: Rulers of Kunark** that tracks all 16 class epic quests. It reads your EQL log and `/outputfile inventory` files, checks off epic items as you loot them, and always shows what to look for in the zone you're in.
+
+## Install
+
+Download **`EqlEpicTracker-win-Setup.exe`** from the [latest release](https://github.com/thunnings/EQL-Epic-Tracker/releases/latest) and run it. It installs for your Windows user only, with no admin prompt. It also installs the .NET 8 Desktop Runtime and WebView2 if they're missing.
+
+After that, the app updates itself. When a new version is downloaded, an orange **"restart to install"** button appears in the header. If you just close the app, the update installs then.
+
+The app isn't code-signed, so Windows SmartScreen warns on first install: click **More info → Run anyway**.
+
+## In game
+
+| Type this | What the tracker does with it |
+|---|---|
+| `/log on` | Starts `Logs\eqlog_<Name>_<server>.txt`. The tracker follows your zone and loot from it. |
+| `/outputfile inventory` | Writes `<Name>-Inventory.txt` to the game folder. Epic items already in your bags or bank get checked off. Run it again any time. |
+
+The app looks for the game folder on its own: Daybreak's default install folder, Program Files, and your Steam libraries. If it can't find it, use **Settings → Choose folder…**.
+
+## Features
+
+- **Here**: the zone you're in, with every epic step there for your starred classes. It jumps to this page when you zone. Instance names like *Karnor's Castle 2 (Refined)* are recognized.
+- **By class / By zone**: full checklists for all 16 epics, searchable, with a Kunark-only filter.
+- **Auto-checking**: steps are checked off from loot, forage, *You have been given*, and inventory files. Every auto-check appears in **Activity** with an **Undo** button.
+- **Per-character progress**: each character's progress is kept separately. The app switches when you log into another character.
+- **Past loot**: **Settings → Scan this whole log** picks up loot from before the tracker was running.
+- **Upgrading from the Kunark Epic Tracker (Electron) build**: your game folder and progress are imported automatically on first run.
+
+Star your character's class. Auto-checking only touches starred classes, so a Bard's Red Dragon Scales won't tick a Warrior step.
+
+**Beastlord:** its epic is new to Legends. In the original game, several of its steps were in Luclin zones, which don't exist in Legends yet. Those steps are listed under **Luclin (unconfirmed)** with their original locations. When you find where Legends put them, add the real step with **Add a step**.
+
+## Files
+
+| What | Where |
+|---|---|
+| Progress | `%AppData%\EqlEpicTracker\tracker-state.json` |
+| Settings | `%AppData%\EqlEpicTracker\settings.json` |
+| App log, for troubleshooting | `%LocalAppData%\EqlEpicTracker\app.log` (also via **Settings → Open the app log**) |
+
+## Development
+
+| Path | What it is |
+|---|---|
+| `src/EqlEpicTracker.Core` | Log/inventory parsing, game-folder detection, log tailing. Plain .NET 8. |
+| `src/EqlEpicTracker` | WPF window hosting WebView2. `wwwroot/` holds the UI. `bridge.js` connects it to `MainWindow.cs`. |
+| `src/EqlEpicTracker/wwwroot/data.js` | Quest steps. |
+| `src/EqlEpicTracker/wwwroot/app.js` | UI, item matching (`ITEM_ALIAS`) and zone-name matching (`ZONE_ALIAS`). |
+| `tests/EqlEpicTracker.Core.Tests` | Dependency-free test runner. Includes an end-to-end run on a fake game folder. |
+
+To run locally (Windows, .NET 8 SDK):
+
+```
+dotnet run --project tests/EqlEpicTracker.Core.Tests
+dotnet run --project src/EqlEpicTracker
+```
+
+The GitHub Actions workflow builds an installer on every push; download it from the run's **Artifacts**. Pushing a tag such as `v1.0.1` publishes a release, and installed copies update to it automatically.
+
+Quest data: EverQuest Legends Wiki class epic pages and Epic 1.0 checklist (Dec 2026). Not affiliated with Daybreak or Game Jawn.

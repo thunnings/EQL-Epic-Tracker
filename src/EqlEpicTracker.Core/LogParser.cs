@@ -1,0 +1,117 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace EqlEpicTracker.Core;
+
+/// <summary>One useful line from an EverQuest Legends log.</summary>
+public sealed record LogLine
+{
+    public string Type { get; init; } = "";      // "zone" or "loot"
+    public long Ts { get; init; }                 // unix ms, local time of the log line
+    public string Raw { get; init; } = "";        // zone: full name incl. instance suffix
+    public string Zone { get; init; } = "";       // zone: cleaned name
+    public string Item { get; init; } = "";       // loot: item name without article
+    public int Count { get; init; } = 1;
+    public string From { get; init; } = "";
+    public string Via { get; init; } = "";        // loot | given | forage | crafted
+    public string Line { get; init; } = "";
+}
+
+/// <summary>Parses log lines and log/inventory file names. Mirrors the tested JS parser.</summary>
+public static class LogParser
+{
+    const RegexOptions O = RegexOptions.Compiled | RegexOptions.CultureInvariant;
+    static readonly Regex Ts = new(@"^\[(\w{3}) (\w{3}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4})\] (.*)$", O);
+    static readonly Regex Coin = new(@"^(\d+ )?(platinum|gold|silver|copper)\b", O | RegexOptions.IgnoreCase);
+    static readonly Regex Article = new(@"^(an?|the|some)\s+", O | RegexOptions.IgnoreCase);
+    static readonly Regex Entered = new(@"^You have entered (.+?)\.?$", O);
+    static readonly Regex AreaMsg = new(@"^(an?\s|an arena)", O | RegexOptions.IgnoreCase);
+    static readonly Regex LootClassic = new(@"^--\s*You have looted (?:(\d+) )?(.+?)(?: from (.+?))?\.?\s*--$", O);
+    static readonly Regex LootNew = new(@"^You looted (?:(\d+) )?(.+?) from (.+?)(?: and stored .*)?\.?$", O);
+    static readonly Regex Given = new(@"^You have been given:?\s+(?:(\d+) )?(.+?)\.?$", O);
+    static readonly Regex Forage = new(@"^You have scrounged up (?:(\d+) )?(.+?)\.?$", O);
+    static readonly Regex Receive = new(@"^You receive (?:(\d+) )?(.+?)(?: from (.+?))?\.$", O);
+    static readonly Regex Crafted = new(@"^You have fashioned the items together to create (.+?)[.!]$", O);
+    static readonly Regex ZoneSuffix1 = new(@"\s+-\s+(Solo|Group|Raid)\b.*$", O | RegexOptions.IgnoreCase);
+    static readonly Regex ZoneSuffix2 = new(@"\s+\d+\s*\([^)]*\)\s*$", O);
+    static readonly Regex ZoneSuffix3 = new(@"\s*\([^)]*\)\s*$", O);
+    static readonly Regex LogName = new(@"^eqlog_([^_]+)_(.+)\.txt$", O | RegexOptions.IgnoreCase);
+    static readonly Regex InvName = new(@"^([A-Za-z]+)(?:[_-][^-]*)?-Inventory(?:-.*)?\.txt$", O | RegexOptions.IgnoreCase);
+
+    /// <summary>"The Estate of Unrest 4 (Refined)" -> "The Estate of Unrest"; "Chardok - Solo 4 (Refined)" -> "Chardok".</summary>
+    public static string CleanZone(string raw)
+    {
+        var s = ZoneSuffix1.Replace(raw, "");
+        s = ZoneSuffix2.Replace(s, "");
+        s = ZoneSuffix3.Replace(s, "");
+        return s.Trim();
+    }
+
+    public static LogLine? ParseLine(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return null;
+        var m = Ts.Match(line.TrimEnd('\r', '\n'));
+        if (!m.Success) return null;
+        long ts = ParseTime(m);
+        return ParseBody(m.Groups[8].Value, ts);
+    }
+
+    static long ParseTime(Match m)
+    {
+        var s = $"{m.Groups[2].Value} {int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture)} {m.Groups[7].Value} {m.Groups[4].Value}:{m.Groups[5].Value}:{m.Groups[6].Value}";
+        if (DateTime.TryParseExact(s, "MMM d yyyy HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dt))
+            return new DateTimeOffset(dt).ToUnixTimeMilliseconds();
+        return DateTimeOffset.Now.ToUnixTimeMilliseconds();
+    }
+
+    public static LogLine? ParseBody(string body, long ts)
+    {
+        Match m;
+        if ((m = Entered.Match(body)).Success)
+        {
+            var raw = m.Groups[1].Value.Trim();
+            if (AreaMsg.IsMatch(raw)) return null; // "an area where levitation effects do not function"
+            return new LogLine { Type = "zone", Raw = raw, Zone = CleanZone(raw), Ts = ts, Line = body };
+        }
+        if ((m = LootClassic.Match(body)).Success) return Loot(body, ts, "loot", m.Groups[1], m.Groups[2].Value, m.Groups[3].Value);
+        if ((m = LootNew.Match(body)).Success) return Loot(body, ts, "loot", m.Groups[1], m.Groups[2].Value, m.Groups[3].Value);
+        if ((m = Given.Match(body)).Success) return Loot(body, ts, "given", m.Groups[1], m.Groups[2].Value, "");
+        if ((m = Forage.Match(body)).Success) return Loot(body, ts, "forage", m.Groups[1], m.Groups[2].Value, "");
+        if ((m = Receive.Match(body)).Success)
+        {
+            var what = m.Groups[2].Value;
+            if (what.Contains(',') || Coin.IsMatch(what)) return null; // money
+            return Loot(body, ts, "given", m.Groups[1], what, m.Groups[3].Value);
+        }
+        if ((m = Crafted.Match(body)).Success)
+        {
+            var what = m.Groups[1].Value;
+            if (what.Contains("something new", StringComparison.OrdinalIgnoreCase) || what.Contains("alternate product", StringComparison.OrdinalIgnoreCase)) return null;
+            return Loot(body, ts, "crafted", null, what, "");
+        }
+        return null;
+    }
+
+    static LogLine? Loot(string body, long ts, string via, Group? count, string item, string from)
+    {
+        item = Article.Replace(item.Trim(), "").TrimEnd('.', '!').Trim();
+        if (item.Length == 0 || Coin.IsMatch(item)) return null;
+        int n = 1;
+        if (count is { Success: true }) int.TryParse(count.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
+        return new LogLine { Type = "loot", Item = item, Count = n < 1 ? 1 : n, From = from ?? "", Via = via, Ts = ts, Line = body };
+    }
+
+    /// <summary>eqlog_Kaelar_legends.txt -> (Kaelar, legends)</summary>
+    public static (string Char, string Server)? LogFileInfo(string fileName)
+    {
+        var m = LogName.Match(fileName);
+        return m.Success ? (m.Groups[1].Value, m.Groups[2].Value) : null;
+    }
+
+    /// <summary>Kaelar-Inventory.txt, Kaelar_legends-Inventory.txt, Kaelar-Inventory-20261209.txt -> Kaelar</summary>
+    public static string? InventoryFileChar(string fileName)
+    {
+        var m = InvName.Match(fileName);
+        return m.Success ? m.Groups[1].Value : null;
+    }
+}
