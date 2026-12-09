@@ -43,8 +43,7 @@ const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/^(an?
 const ITEM_ALIAS = {
   '3 Bore Axes of the Spirit': ['Bore Axe of the Spirit', 'Bore Axes of the Spirit'],
   'Diamond, Jacinth, Black Sapphire': ['Jacinth', 'Black Sapphire'],
-  'Two Rebreathers': ['Rebreather'],
-  '2 Pulsing Green Stones': ['Pulsing Green Stone'],
+  '2 Rebreathers': ['Rebreather'],
   'Darkforge Breastplate, Greaves, Helm + 900pp': ['Darkforge Breastplate', 'Darkforge Greaves', 'Darkforge Helm'],
   'Torn Pages of Mastery (Earth, Fire, Water, Wind)': ['Torn Page of Mastery', 'Torn Page of Mastery: Earth', 'Torn Page of Mastery: Fire', 'Torn Page of Mastery: Water', 'Torn Page of Mastery: Wind', 'Torn Page of Mastery Earth', 'Torn Page of Mastery Fire', 'Torn Page of Mastery Water', 'Torn Page of Mastery Wind'],
   'Torn Page pg 2': ['Torn Page of Magi\'kot pg 2', 'Torn Page of Magi\'kot pg. 2'],
@@ -53,41 +52,55 @@ const ITEM_ALIAS = {
   'Red Dragon Scales': ['Red Dragon Scales', 'Red Dragon Scale'],
   'White Dragon Scales': ['White Dragon Scales', 'White Dragon Scale'],
   'Green Dragon Scales': ['Green Dragon Scales', 'Green Dragon Scale'],
-  'Metal Bits': ['Metal Bits', 'Metal Bit'],
-  'Crushed Pot → Ancient Pattern': ['Ancient Pattern'],
-  'Grocery List / Receipt': ['Receipt'],
-  'Black Fur Boots + booklet': ['Black Fur Boots'],
   'Soul Leech': ['Soul Leech', 'Soul Leech, Dark Sword of Blood'],
   'Celestial Fists (book)': ['Celestial Fists'],
   'Ornate Sea Shell (v2)': [],
-  'Six City of Mist reports': [],
-  'Three Lizardman books': [],
-  'Raving Goblinmaster\'s location': [],
-  'Camin\'s clues': [],
-  'Fiery Avenger': ['Fiery Avenger'],
+  'Ro\'s Breath (no charges)': [],
+  'Arantir\'s Ring (returned)': [],
+  '4 Pearlescent Fragments': ['Pearlescent Fragment'],
+  '4 Drom\'s Champagne': ['Drom\'s Champagne'],
+  '2 Bottles of Milk': ['Bottle of Milk'],
+  'Rat Ears, Fire Beetle Eye, Snake Scales': ['Rat Ears', 'Fire Beetle Eye', 'Snake Scales'],
+  'Water Flask + 2 Small Piece of Ore': ['Small Piece of Ore'],
+  'Dull Diamond, Sapphire, Emerald, Ruby': ['Dull Diamond', 'Dull Sapphire', 'Dull Emerald', 'Dull Ruby'],
+  'Bat Wings (up to 3000)': ['Bat Wing'],
+  '240+ Bat Wings': ['Bat Wing'],
+  'Decayed Helm + Decayed Visor + 2 Damaged Militia Helm': ['Decayed Helm', 'Decayed Visor', 'Damaged Militia Helm'],
+  'Decayed Left + Right Legplate + 2 Melatite': ['Decayed Left Legplate', 'Decayed Right Legplate', 'Melatite'],
+  'Decayed Breastplate + Decayed Chainmail + 2 Enchanted Platinum Bar': ['Decayed Breastplate', 'Decayed Chainmail'],
+  'Crusades of the High Scale, Head Housekeeper\'s Log, Historic Article': ['Crusades of the High Scale', 'Head Housekeeper\'s Log', 'Historic Article'],
+  'Robe of the Lost Circle (sewn)': [],
   // Beastlord: the looted totem and the scout's wrapped version both count
   'Wrapped Ice Bear Totem': ['Wrapped Ice Bear Totem', 'Totem of the Ice Bear'],
   'Wrapped Wolf Totem': ['Wrapped Wolf Totem', 'Totem of the Wolf'],
   'Wrapped Spider Totem': ['Wrapped Spider Totem', 'Totem of the Spider'],
   'Wrapped Alligator Totem': ['Wrapped Alligator Totem', 'Totem of the Alligator'],
-  'Wrapped Totem of the Watcher': ['Wrapped Totem of the Watcher', 'Totem of the Watcher'],
+  'Wrapped Watcher Totem': ['Wrapped Watcher Totem', 'Wrapped Totem of the Watcher', 'Totem of the Watcher'],
   'Wrapped Gorilla Totem': ['Wrapped Gorilla Totem', 'Totem of the Gorilla'],
   '6 Shards of Broken Glass': ['Shard of Broken Glass', 'Shards of Broken Glass'],
   '2 Gems of the Void': ['Gem of the Void', 'Gems of the Void'],
-  'Two Claws of the Savage Spirit': ['Claw of the Savage Spirit'],
-  'Dumul\'s assignment': [],
-  'Scout Sihmoj\'s bag': [],
-  'Grimling Officer\'s scalp': ['Grimling Officer\'s Scalp', 'Scalp of the Grimling Officer']
+  'Perfect Acrylia Ore': ['Perfect Acrylia Ore', 'Large Chunk of Perfect Acrylia Ore'],
+  '2 Jagged Claw of Rending': ['Jagged Claw of Rending'],
+  'Claws of the Savage Spirit': ['Claw of the Savage Spirit', 'Claws of the Savage Spirit']
 };
 // Same-named items where holding one doesn't mean the other step is done.
-const NOAUTO = new Set(['monk-3-1', 'beastlord-5-1']); // final rewards that share a name with an earlier step's item
+const NOAUTO = new Set(['monk:celestial-fists']); // final Celestial Fists shares its name with the book
 function namesFor(label) {
   if (ITEM_ALIAS[label]) return ITEM_ALIAS[label];
   return label.replace(/\s*\([^)]*\)/g, '').split(/\s+(?:\+|\/|→)\s+/).map(s => s.trim()).filter(Boolean);
 }
+// Step ids come from the item name, so adding or reordering steps never shifts saved progress.
+const slug = s => String(s).toLowerCase().replace(/[`’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 const GIDX = {};
-for (const c of Q) c.s.forEach((sec, si) => sec[1].forEach((st, i) => {
-  st.id = c.k + '-' + si + '-' + i;
+for (const c of Q) {
+  const seen = {};
+  for (const sec of c.s) for (const st of sec[1]) {
+    let id = c.k + ':' + slug(st[0]);
+    if (seen[id]) { seen[id]++; id += '-' + seen[id]; } else seen[id] = 1;
+    st.id = id;
+  }
+}
+for (const c of Q) c.s.forEach(sec => sec[1].forEach(st => {
   st.names = NOAUTO.has(st.id) ? [] : namesFor(st[0]).map(norm);
   for (const n of st.names) (GIDX[n] = GIDX[n] || []).push({ c, id: st.id });
 }));
@@ -347,7 +360,7 @@ function renderSettings() {
   <div class="tools"><button class="btn" id="exp">Copy backup to clipboard</button></div>
   <textarea id="impTxt" placeholder="Paste a backup here to restore it" style="margin-top:10px"></textarea><div class="tools"><button class="btn" id="imp">Restore from pasted backup</button></div></div>
   <div class="card"><h3>About</h3><p>EQL Epic Tracker ${esc(st.version || '')}${st.updateReady ? ' · version ' + esc(st.updateReady) + ' downloaded, restart to install' : ''}</p><p class="hint">Updates download automatically from GitHub. If something isn't working, the app log helps track it down.</p><div class="tools"><button class="btn" id="appLog">Open the app log</button></div></div>
-  <p class="hint">Quest data: EverQuest Legends Wiki class epic pages and epic checklist, Dec 2026. Not affiliated with Daybreak or Game Jawn.</p></div>`;
+  <p class="hint">Quest data: complete epic walkthroughs (Project Quarm, EQProgression) and the EverQuest Legends Wiki, Dec 2026. Not affiliated with Daybreak or Game Jawn.</p></div>`;
 }
 
 function renderAll() {
@@ -445,11 +458,32 @@ document.addEventListener('submit', e => {
 let nT = null;
 document.addEventListener('input', e => { if (e.target.id !== 'nt') return; P().notes[sel] = e.target.value; clearTimeout(nT); nT = setTimeout(save, 500); });
 
+// Progress saved before Dec 9 2026 used position-based ids (cleric-0-3). Move it to name-based ids.
+function migrateIds() {
+  const map = window.EQ_LEGACY_IDS || {};
+  const legacy = /^[a-z]+-\d+-\d+$/;
+  let moved = 0;
+  for (const k in S.profiles) {
+    const p = S.profiles[k];
+    for (const field of ['done', 'auto', 'dismiss']) {
+      const next = {};
+      for (const id in p[field]) {
+        if (!legacy.test(id)) { next[id] = p[field][id]; continue; }
+        if (map[id]) { next[map[id]] = p[field][id]; moved++; }
+      }
+      p[field] = next;
+    }
+  }
+  for (const a of S.activity) if (a.undo && a.undo.ids.some(id => legacy.test(id))) a.undo = null;
+  if (moved) { S.v = 3; save(); }
+}
+
 // ---------- start ----------
 (async () => {
   const saved = await api.loadState();
   if (saved && saved.profiles) { S = Object.assign(S, saved); S.opts = Object.assign({ follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, saved.opts || {}); }
   for (const k in S.profiles) S.profiles[k] = Object.assign(blankProfile(), S.profiles[k]);
+  migrateIds();
   if (!S.profiles[S.active]) S.active = Object.keys(S.profiles)[0];
   if (S.lastZone) cur = S.lastZone;
   status = await api.getStatus();

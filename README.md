@@ -61,4 +61,4 @@ The GitHub Actions workflow builds an installer on every push; download it from 
 
 To publish a release, go to **Actions → Build → Run workflow** and enter a version such as `1.0.1`. Pushing a tag like `v1.0.1` works too. Installed copies update to the new release automatically.
 
-Quest data: EverQuest Legends Wiki class epic pages and Epic 1.0 checklist (Dec 2026). Not affiliated with Daybreak or Game Jawn.
+Quest data: every class checked step by step against complete epic walkthroughs (Project Quarm guides; EQProgression for Berserker), with the EverQuest Legends Wiki for EQL details (Dec 2026). Step ids are based on item names, so adding steps never shifts saved progress. Not affiliated with Daybreak or Game Jawn.
