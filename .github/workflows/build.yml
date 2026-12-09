@@ -51,6 +51,7 @@ jobs:
           --packId EqlEpicTracker
           --packVersion ${{ steps.ver.outputs.version }}
           --packDir publish
+          --runtime win-x64
           --mainExe EqlEpicTracker.exe
           --packTitle "EQL Epic Tracker"
           --packAuthors "Travis"
