@@ -1,13 +1,19 @@
 name: Build
 
 # Every push and pull request: run the tests and build an installer you can download from the run's artifacts.
-# Pushing a tag like v1.0.0: also publish a GitHub Release, which installed copies pick up as an automatic update.
+# To publish a release: Actions > Build > Run workflow, and type a version such as 1.0.1.
+# (Pushing a tag like v1.0.1 works too.) Installed copies pick up a new release as an automatic update.
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Version to release, e.g. 1.0.1 (leave empty for a test build only)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -29,10 +35,14 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v') }
+          $release = "false"
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart('v'); $release = "true" }
+          elseif ("${{ inputs.release_version }}" -ne "") { $v = "${{ inputs.release_version }}".Trim().TrimStart('v'); $release = "true" }
           else { $v = "0.0.${{ github.run_number }}" }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Version '$v' should look like 1.0.1" }
           "version=$v" >> $env:GITHUB_OUTPUT
-          Write-Host "Version $v"
+          "release=$release" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v (release: $release)"
 
       - name: Build the app
         run: dotnet publish src/EqlEpicTracker/EqlEpicTracker.csproj -c Release -r win-x64 --self-contained false -p:Version=${{ steps.ver.outputs.version }} -o publish
@@ -41,7 +51,7 @@ jobs:
         run: dotnet tool install -g vpk
 
       - name: Fetch the previous release (for small delta updates)
-        if: github.ref_type == 'tag'
+        if: steps.ver.outputs.release == 'true'
         continue-on-error: true
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
 
@@ -64,11 +74,11 @@ jobs:
           path: Releases/
 
       - name: Publish the GitHub release
-        if: github.ref_type == 'tag'
+        if: steps.ver.outputs.release == 'true'
         run: >-
           vpk upload github
           --repoUrl https://github.com/${{ github.repository }}
           --token ${{ secrets.GITHUB_TOKEN }}
           --publish
           --releaseName "EQL Epic Tracker ${{ steps.ver.outputs.version }}"
-          --tag ${{ github.ref_name }}
+          --tag v${{ steps.ver.outputs.version }}

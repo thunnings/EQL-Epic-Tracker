@@ -57,6 +57,8 @@ dotnet run --project tests/EqlEpicTracker.Core.Tests
 dotnet run --project src/EqlEpicTracker
 ```
 
-The GitHub Actions workflow builds an installer on every push; download it from the run's **Artifacts**. Pushing a tag such as `v1.0.1` publishes a release, and installed copies update to it automatically.
+The GitHub Actions workflow builds an installer on every push; download it from the run's **Artifacts**.
+
+To publish a release, go to **Actions → Build → Run workflow** and enter a version such as `1.0.1`. Pushing a tag like `v1.0.1` works too. Installed copies update to the new release automatically.
 
 Quest data: EverQuest Legends Wiki class epic pages and Epic 1.0 checklist (Dec 2026). Not affiliated with Daybreak or Game Jawn.
