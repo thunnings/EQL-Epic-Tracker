@@ -41,15 +41,9 @@ const mapZone = name => (name ? ZIDX[zn(name)] || null : null);
 // ---------- item matching ----------
 const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/^(an?|the)\s+/, '').replace(/[^a-z0-9]/g, '');
 const ITEM_ALIAS = {
-  '3 Bore Axes of the Spirit': ['Bore Axe of the Spirit', 'Bore Axes of the Spirit'],
-  'Diamond, Jacinth, Black Sapphire': ['Jacinth', 'Black Sapphire'],
-  '2 Rebreathers (trade route only)': ['Rebreather'],
   'Gnome Sprocket': ['Gnome Sprocket', 'Golem Sprocket'],
-  'Darkforge Breastplate, Greaves, Helm + 900pp': ['Darkforge Breastplate', 'Darkforge Greaves', 'Darkforge Helm'],
-  'Torn Pages of Mastery (Earth, Fire, Water, Wind)': ['Torn Page of Mastery', 'Torn Page of Mastery: Earth', 'Torn Page of Mastery: Fire', 'Torn Page of Mastery: Water', 'Torn Page of Mastery: Wind', 'Torn Page of Mastery Earth', 'Torn Page of Mastery Fire', 'Torn Page of Mastery Water', 'Torn Page of Mastery Wind'],
   'Torn Page pg 2': ['Torn Page of Magi\'kot pg 2', 'Torn Page of Magi\'kot pg. 2'],
   'Torn Page pg 3': ['Torn Page of Magi\'kot pg 3', 'Torn Page of Magi\'kot pg. 3'],
-  'Blood & Heart of Kyrenna': ['Blood of Kyrenna', 'Heart of Kyrenna'],
   'Red Dragon Scales': ['Red Dragon Scales', 'Red Dragon Scale'],
   'White Dragon Scales': ['White Dragon Scales', 'White Dragon Scale'],
   'Green Dragon Scales': ['Green Dragon Scales', 'Green Dragon Scale'],
@@ -58,17 +52,6 @@ const ITEM_ALIAS = {
   'Ornate Sea Shell (v2)': [],
   'Ro\'s Breath (no charges)': [],
   'Arantir\'s Ring (returned)': [],
-  '4 Pearlescent Fragments': ['Pearlescent Fragment'],
-  '4 Drom\'s Champagne': ['Drom\'s Champagne'],
-  '2 Bottles of Milk': ['Bottle of Milk'],
-  'Rat Ears, Fire Beetle Eye, Snake Scales': ['Rat Ears', 'Fire Beetle Eye', 'Snake Scales'],
-  'Water Flask + 2 Small Piece of Ore': ['Small Piece of Ore'],
-  'Dull Diamond, Sapphire, Emerald, Ruby': ['Dull Diamond', 'Dull Sapphire', 'Dull Emerald', 'Dull Ruby'],
-  '3000 Batwings': ['Bat Wing', 'Batwing', 'Bat Wings'],
-  'Decayed Helm + Decayed Visor + 2 Damaged Militia Helm': ['Decayed Helm', 'Decayed Visor', 'Damaged Militia Helm'],
-  'Decayed Left + Right Legplate + 2 Melatite': ['Decayed Left Legplate', 'Decayed Right Legplate', 'Melatite'],
-  'Decayed Breastplate + Decayed Chainmail + 2 Enchanted Platinum Bar': ['Decayed Breastplate', 'Decayed Chainmail'],
-  'Crusades of the High Scale, Head Housekeeper\'s Log, Historic Article': ['Crusades of the High Scale', 'Head Housekeeper\'s Log', 'Historic Article'],
   'Robe of the Lost Circle (sewn)': [],
   // Beastlord: the looted totem and the scout's wrapped version both count
   'Wrapped Ice Bear Totem': ['Wrapped Ice Bear Totem', 'Totem of the Ice Bear'],
@@ -77,17 +60,45 @@ const ITEM_ALIAS = {
   'Wrapped Alligator Totem': ['Wrapped Alligator Totem', 'Totem of the Alligator'],
   'Wrapped Watcher Totem': ['Wrapped Watcher Totem', 'Wrapped Totem of the Watcher', 'Totem of the Watcher'],
   'Wrapped Gorilla Totem': ['Wrapped Gorilla Totem', 'Totem of the Gorilla'],
-  '6 Shards of Broken Glass': ['Shard of Broken Glass', 'Shards of Broken Glass'],
-  '2 Gems of the Void': ['Gem of the Void', 'Gems of the Void'],
   'Perfect Acrylia Ore': ['Perfect Acrylia Ore', 'Large Chunk of Perfect Acrylia Ore'],
-  '2 Jagged Claw of Rending': ['Jagged Claw of Rending'],
   'Claws of the Savage Spirit': ['Claw of the Savage Spirit', 'Claws of the Savage Spirit']
 };
 // Same-named items where holding one doesn't mean the other step is done.
 const NOAUTO = new Set(['monk:celestial-fists']); // final Celestial Fists shares its name with the book
-function namesFor(label) {
-  if (ITEM_ALIAS[label]) return ITEM_ALIAS[label];
-  return label.replace(/\s*\([^)]*\)/g, '').split(/\s+(?:\+|\/|→)\s+/).map(s => s.trim()).filter(Boolean);
+// Steps that need several items, or several of one item. Each part is [count, [names that count for it]];
+// a step only auto-checks once every part is met.
+const REQS = {
+  '4 Pearlescent Fragments': [[4, ['Pearlescent Fragment', 'Pearlescent Fragments']]],
+  '3 Bore Axes of the Spirit': [[3, ['Bore Axe of the Spirit', 'Bore Axes of the Spirit']]],
+  '2 Rebreathers (trade route only)': [[2, ['Rebreather', 'Rebreathers']]],
+  '6 Shards of Broken Glass': [[6, ['Shard of Broken Glass', 'Shards of Broken Glass']]],
+  '2 Gems of the Void': [[2, ['Gem of the Void', 'Gems of the Void']]],
+  '2 Jagged Claw of Rending': [[2, ['Jagged Claw of Rending']]],
+  '4 Drom\'s Champagne': [[4, ['Drom\'s Champagne']]],
+  '2 Bottles of Milk': [[2, ['Bottle of Milk', 'Bottles of Milk']]],
+  '3000 Batwings': [[3000, ['Bat Wing', 'Batwing', 'Bat Wings']]],
+  'Diamond, Jacinth, Black Sapphire': [[1, ['Diamond']], [1, ['Jacinth']], [1, ['Black Sapphire']]],
+  'Darkforge Breastplate, Greaves, Helm + 900pp': [[1, ['Darkforge Breastplate']], [1, ['Darkforge Greaves']], [1, ['Darkforge Helm']]],
+  'Decayed Helm + Decayed Visor + 2 Damaged Militia Helm': [[1, ['Decayed Helm']], [1, ['Decayed Visor']], [2, ['Damaged Militia Helm']]],
+  'Decayed Left + Right Legplate + 2 Melatite': [[1, ['Decayed Left Legplate']], [1, ['Decayed Right Legplate']], [2, ['Melatite']]],
+  'Decayed Breastplate + Decayed Chainmail + 2 Enchanted Platinum Bar': [[1, ['Decayed Breastplate']], [1, ['Decayed Chainmail']], [2, ['Enchanted Platinum Bar']]],
+  'Torn Pages of Mastery (Earth, Fire, Water, Wind)': [[1, ['Torn Page of Mastery: Earth', 'Torn Page of Mastery Earth']], [1, ['Torn Page of Mastery: Fire', 'Torn Page of Mastery Fire']], [1, ['Torn Page of Mastery: Water', 'Torn Page of Mastery Water']], [1, ['Torn Page of Mastery: Wind', 'Torn Page of Mastery Wind']]],
+  'Blood & Heart of Kyrenna': [[1, ['Blood of Kyrenna']], [1, ['Heart of Kyrenna']]],
+  'Rat Ears, Fire Beetle Eye, Snake Scales': [[1, ['Rat Ears']], [1, ['Fire Beetle Eye']], [1, ['Snake Scales']]],
+  'Water Flask + 2 Small Piece of Ore': [[1, ['Water Flask']], [2, ['Small Piece of Ore']]],
+  'Dull Diamond, Sapphire, Emerald, Ruby': [[1, ['Dull Diamond']], [1, ['Dull Sapphire']], [1, ['Dull Emerald']], [1, ['Dull Ruby']]],
+  'Crusades of the High Scale, Head Housekeeper\'s Log, Historic Article': [[1, ['Crusades of the High Scale']], [1, ['Head Housekeeper\'s Log']], [1, ['Historic Article']]]
+};
+// What a step needs, as parts: { qty, names (normalised), label }.
+function reqsFor(label) {
+  const mk = (qty, names) => ({ qty, names: names.map(norm), label: names[0] });
+  if (REQS[label]) return REQS[label].map(([q, ns]) => mk(q, ns));
+  if (ITEM_ALIAS[label]) return ITEM_ALIAS[label].length ? [mk(1, ITEM_ALIAS[label])] : [];
+  // Default: "A + B" means both A and B; "3 Things" means three of them.
+  return label.replace(/\s*\([^)]*\)/g, '').split(/\s+\+\s+/).map(p => p.trim()).filter(Boolean).map(p => {
+    const m = /^(\d+)\s+(.+)$/.exec(p);
+    return m ? mk(+m[1], [m[2]]) : mk(1, [p]);
+  });
 }
 // Step ids come from the item name, so adding or reordering steps never shifts saved progress.
 const slug = s => String(s).toLowerCase().replace(/[`’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
@@ -101,16 +112,17 @@ for (const c of Q) {
   }
 }
 for (const c of Q) c.s.forEach(sec => sec[1].forEach(st => {
-  st.names = NOAUTO.has(st.id) ? [] : namesFor(st[0]).map(norm);
-  for (const n of st.names) (GIDX[n] = GIDX[n] || []).push({ c, id: st.id });
+  st.reqs = NOAUTO.has(st.id) ? [] : reqsFor(st[0]);
+  st.names = st.reqs.flatMap(r => r.names);
+  for (const n of new Set(st.names)) (GIDX[n] = GIDX[n] || []).push({ c, id: st.id });
 }));
 const BY = {}; for (const c of Q) BY[c.k] = c;
 
 // ---------- state ----------
-const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {} });
+const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {}, loot: {} });
 let S = { v: 2, active: 'Default', profiles: { Default: blankProfile() }, opts: { follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, activity: [], invSeen: {} };
 let status = {}, cur = { raw: '', zone: '', mapped: null }, sel = null, tab = 'here', unread = 0;
-const held = {};     // charLower -> Set(norm item names)
+const held = {};     // charLower -> { normName: count } from the latest inventory file
 const otherLoot = []; // recent loot lines that matched nothing
 let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => api.saveState(S), 400); }
@@ -126,15 +138,15 @@ function profileKey(name) { return Object.keys(S.profiles).find(k => k.toLowerCa
 function steps(c, prof) {
   prof = prof || P();
   const out = [];
-  c.s.forEach(sec => sec[1].forEach(st => out.push({ id: st.id, sec: sec[0], t: st[0], src: st[1], z: st[2], c, names: st.names })));
-  for (const x of (prof.custom[c.k] || [])) out.push({ id: x.id, sec: 'Your added steps', t: x.t, src: x.src, z: x.z, c, cu: 1, names: [norm(x.t)] });
+  c.s.forEach(sec => sec[1].forEach(st => out.push({ id: st.id, sec: sec[0], t: st[0], src: st[1], z: st[2], c, names: st.names, reqs: st.reqs })));
+  for (const x of (prof.custom[c.k] || [])) { const reqs = reqsFor(x.t); out.push({ id: x.id, sec: 'Your added steps', t: x.t, src: x.src, z: x.z, c, cu: 1, names: reqs.flatMap(r => r.names), reqs }); }
   return out;
 }
 const prog = c => { const a = steps(c); return [a.filter(x => P().done[x.id]).length, a.length]; };
 const activeClasses = prof => { prof = prof || P(); return prof.tracked.length ? Q.filter(c => prof.tracked.includes(c.k)) : Q; };
 function hits(prof, n) {
   const out = (GIDX[n] || []).slice();
-  for (const k in prof.custom) for (const x of prof.custom[k]) if (norm(x.t) === n) out.push({ c: BY[k], id: x.id });
+  for (const k in prof.custom) for (const x of prof.custom[k]) if (reqsFor(x.t).some(r => r.names.includes(n))) out.push({ c: BY[k], id: x.id });
   return prof.tracked.length ? out.filter(h => prof.tracked.includes(h.c.k)) : out;
 }
 function stepLabel(id) {
@@ -152,40 +164,110 @@ let toastT = null;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4200); }
 
 // ---------- incoming events ----------
+// Loot seen in the log, per item: [[log time, count], ...]. Kept short; repeats of the same line are ignored.
+function addLoot(prof, n, cnt, ts) {
+  prof.loot = prof.loot || {};
+  const a = prof.loot[n] = prof.loot[n] || [];
+  if (a.some(e => e[0] === ts && e[1] === cnt)) return false;
+  a.push([ts, cnt]);
+  if (a.length > 60) a.splice(0, a.length - 60);
+  return true;
+}
+// How many of a part you have: what's in your latest inventory file, plus anything looted after that file
+// was written. With no inventory file yet, everything looted counts.
+function haveCount(prof, who, names) {
+  const key = String(who).toLowerCase();
+  const inv = held[key];
+  const since = inv ? (S.invSeen[key] || 0) : 0;
+  let total = 0;
+  for (const n of names) {
+    if (inv) total += inv[n] || 0;
+    for (const e of ((prof.loot || {})[n] || [])) if (e[0] > since) total += e[1];
+  }
+  return total;
+}
+// Progress on a step: each part's count, whether all are met, and whether it's worth showing counts.
+function stepState(prof, who, x) {
+  const reqs = x.reqs || [];
+  const parts = reqs.map(r => { const raw = haveCount(prof, who, r.names); return { label: r.label, qty: r.qty, have: Math.min(raw, r.qty), raw }; });
+  const met = parts.length > 0 && parts.every(q => q.raw >= q.qty);
+  const multi = parts.length > 1 || parts.some(q => q.qty > 1);
+  return { parts, met, multi, any: parts.some(q => q.raw > 0) };
+}
+function stepById(prof, id) {
+  for (const c of Q) for (const x of steps(c, prof)) if (x.id === id) return x;
+  return null;
+}
 function mark(prof, id, how) {
   if (prof.done[id] || prof.dismiss[id]) return false;
   prof.done[id] = 1; prof.auto[id] = how; return true;
 }
+// Check off every hit step whose parts are now all met. Returns [newly checked ids, partial progress notes].
+function checkHits(prof, who, h, how) {
+  const ids = [], partial = [];
+  for (const hit of h) {
+    const x = stepById(prof, hit.id); if (!x) continue;
+    const st = stepState(prof, who, x);
+    if (st.met) { if (mark(prof, x.id, how)) ids.push(x.id); }
+    else if (!prof.done[x.id]) partial.push(x.c.n + ': ' + x.t + ' (' + st.parts.map(q => (st.parts.length > 1 ? q.label + ' ' : '') + q.have + '/' + q.qty).join(', ') + ')');
+  }
+  return [ids, partial];
+}
 function onLoot(ev, scan) {
   const name = ev.char || S.active;
   const prof = profileFor(name);
-  const h = hits(prof, norm(ev.item));
+  const who = profileKey(name);
+  const n = norm(ev.item);
+  const h = hits(prof, n);
   if (!h.length) { if (!ev.history) { otherLoot.unshift({ t: Date.now(), item: ev.item, from: ev.from, via: ev.via }); if (otherLoot.length > 40) otherLoot.length = 40; } return; }
   if (!S.opts.autoLoot) { if (!ev.history) addAct('loot', 'Looted ' + ev.item, 'Auto-check from loot is off', null); return; }
-  const ids = [];
-  for (const x of h) {
-    if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
-    if (mark(prof, x.id, 'loot')) ids.push(x.id);
+  const cnt = Math.max(1, ev.count || 1);
+  const ts = ev.ts || Date.now();
+  if (scan) { // whole-log scan: record everything first, check steps once at the end
+    scan.items++; scan.prof = prof; scan.who = who;
+    addLoot(prof, n, cnt, ts);
+    for (const x of h) scan.hit.set(x.id, x);
+    return;
   }
-  if (scan) { scan.items++; scan.ids.push(...ids); return; }
-  const who = profileKey(name);
+  addLoot(prof, n, cnt, ts);
+  for (const x of h) if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
+  const [ids, partial] = checkHits(prof, who, h, 'loot');
+  const verb = ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ';
+  const what = verb + (cnt > 1 ? cnt + ' ' : '') + ev.item;
   if (ids.length) {
-    addAct('loot', (ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ') + ev.item, 'Checked off ' + ids.map(stepLabel).join(' · ') + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids });
+    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids });
     toast('Epic item: ' + ev.item + ' ✓');
-  } else addAct('loot', 'Looted ' + ev.item, 'Already checked off for ' + h.map(x => x.c.n).join(', '), null);
+  } else if (partial.length) {
+    addAct('loot', what, 'Still collecting: ' + partial.join(' · '), null);
+    toast(partial[0].replace(/^[^:]+: /, ''));
+  } else addAct('loot', what, 'Already checked off for ' + h.map(x => x.c.n).join(', '), null);
 }
 function onInventory(ev) {
   const prof = profileFor(ev.char);
   const who = profileKey(ev.char);
-  const set = new Set(ev.items.map(i => norm(i.name)));
-  held[ev.char.toLowerCase()] = set;
+  const counts = {};
+  for (const i of ev.items) { const n = norm(i.name); counts[n] = (counts[n] || 0) + Math.max(1, i.count || 1); }
+  held[ev.char.toLowerCase()] = counts;
   const seenKey = ev.char.toLowerCase();
   const fresh = S.invSeen[seenKey] !== ev.mtime;
   S.invSeen[seenKey] = ev.mtime;
+  // One-time cleanup: earlier versions ticked multi-item steps as soon as any one item turned up.
+  if (!prof.qtyFixed) {
+    prof.qtyFixed = 1;
+    const undone = [];
+    for (const id in prof.auto) {
+      const x = stepById(prof, id); if (!x) continue;
+      const st = stepState(prof, who, x);
+      if (st.multi && !st.met) { delete prof.done[id]; delete prof.auto[id]; undone.push(x.c.n + ': ' + x.t + ' (' + st.parts.map(q => (st.parts.length > 1 ? q.label + ' ' : '') + q.have + '/' + q.qty).join(', ') + ')'); }
+    }
+    if (undone.length) addAct('fix', 'Unchecked ' + undone.length + ' step' + (undone.length === 1 ? '' : 's') + ' that need more items', undone.join(' · '), null);
+  }
   if (!S.opts.autoInv) return;
-  const ids = [], found = new Set();
-  for (const n of set) for (const x of hits(prof, n)) { found.add(x.id); if (mark(prof, x.id, 'inv')) ids.push(x.id); }
-  if (fresh || ids.length) addAct('inv', 'Read inventory for ' + who, found.size + ' epic item' + (found.size === 1 ? '' : 's') + ' in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : ''), ids.length ? { prof: who, ids } : null);
+  const hitMap = new Map();
+  for (const n in counts) for (const x of hits(prof, n)) hitMap.set(x.id, x);
+  const [ids, partial] = checkHits(prof, who, [...hitMap.values()], 'inv');
+  const found = hitMap.size;
+  if (fresh || ids.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : ''), ids.length ? { prof: who, ids } : null);
   if (ids.length) toast(who + "'s inventory: " + ids.length + ' epic step' + (ids.length === 1 ? '' : 's') + ' checked off');
 }
 function onZone(ev) {
@@ -211,12 +293,15 @@ let ready = false; const pending = [];
 api.onEvents(batch => { if (!ready) { pending.push(batch); return; } handleBatch(batch); });
 function handleBatch(batch) {
   let scan = null;
-  if (batch.length && batch[0].history && batch[0].type === 'loot') scan = { items: 0, ids: [] };
+  if (batch.length && batch[0].history && batch[0].type === 'loot') scan = { items: 0, ids: [], hit: new Map(), prof: null, who: '' };
   for (const ev of batch) {
     if (ev.type === 'char') onChar(ev);
     else if (ev.type === 'zone') { if (!ev.history) onZone(ev); }
     else if (ev.type === 'loot') onLoot(ev, scan);
     else if (ev.type === 'inventory') onInventory(ev);
+  }
+  if (scan && scan.prof) {
+    scan.ids = checkHits(scan.prof, scan.who, [...scan.hit.values()], 'loot')[0];
   }
   if (scan) {
     addAct('scan', 'Scanned the whole log', scan.items + ' epic loot line' + (scan.items === 1 ? '' : 's') + ' found, ' + scan.ids.length + ' step' + (scan.ids.length === 1 ? '' : 's') + ' newly checked off', scan.ids.length ? { prof: S.active, ids: scan.ids } : null);
@@ -228,17 +313,25 @@ api.onStatus(st => { status = st || {}; if (st && st.zoneRaw && st.zoneRaw !== c
 
 // ---------- rendering helpers ----------
 function isHeld(x) {
-  const set = held[S.active.toLowerCase()];
-  return !!(set && x.names && x.names.some(n => set.has(n)));
+  const inv = held[S.active.toLowerCase()];
+  return !!(inv && x.names && x.names.some(n => inv[n] > 0));
+}
+// "Pearlescent Fragment 2/4" style counts for steps that need several items or several of one.
+function needLine(x) {
+  if (!x.reqs || !x.reqs.length) return '';
+  const st = stepState(P(), S.active, x);
+  if (!st.multi) return '';
+  return `<span class="need">${st.parts.map(q => `<span class="q${q.have >= q.qty ? ' ok' : ''}">${esc(q.label)} <b>${q.have}/${q.qty}</b></span>`).join('')}</span>`;
 }
 function stepRow(x, mode) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
-  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : '') + (isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const multi = !d && x.reqs && stepState(p, S.active, x).multi;
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
   let right = '';
   if (mode === 'class') right = (x.cu ? `<button class="del" data-del="${esc(x.id)}">Remove</button>` : '') + `<button class="zc${k ? ' k' : ''}${here ? ' here' : ''}" data-z="${esc(x.z)}">${esc(x.z)}</button>`;
   else right = `<span class="cl">${esc(x.c.n)}</span>`;
-  return `<div class="step${d ? ' done' : ''}"><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span></label><span class="right">${right}</span></div>`;
+  return `<div class="step${d ? ' done' : ''}"><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${d ? '' : needLine(x)}</label><span class="right">${right}</span></div>`;
 }
 function zoneSteps(z, trackedOnly) {
   const out = [];
