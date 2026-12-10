@@ -100,6 +100,7 @@ window.EQ_TIPS = {
     ],
     "wrapped-spider-totem": [
       ["Scout Ahlikal has an estimated 24-hour respawn.","ep"],
+      ["The EQL Wiki's checklist leaves this Feerrott totem out; EQProgression includes it.","wiki"],
     ],
     "wrapped-wolf-totem": [
       ["Scout Rahjiq has an estimated 24-hour respawn.","ep"],
@@ -134,6 +135,7 @@ window.EQ_TIPS = {
     "perfect-acrylia-ore": [
       ["Only golems that spawn from traps (such as a boulder fiend) drop it. Uncommon drop.","ep"],
       ["The wiki lists it as Large Chunk of Perfect Acrylia Ore.","wiki"],
+      ["The EQL Wiki's checklist calls this a Large Chunk of Perfect Acrylia Ore, and also lists a Polished Acrylia Sphere bought in Grimling Forest that EQProgression doesn't use.","wiki"],
     ],
     "khati-sha-seal-of-war-acrylia-gilded-box": [
       ["Dumul hands the claws back along with the Seal of War and a 4-slot Acrylia Gilded Box.","ep"],
@@ -683,6 +685,7 @@ window.EQ_TIPS = {
     ],
     "flowing-black-robe": [
       ["Faster than Najena: Utandar Rizndown (40), Vaean the Night (49) or Siladdarae N'Riese (49) in The Overthere always drop it, but guards assist. Tradable, so check the Bazaar.","ep"],
+      ["The EQL Wiki only lists Najena for this robe; the Overthere option comes from EQProgression.","wiki"],
     ],
     "symbol-of-the-serpent": [
       ["Emkel Kabae is on the southeast island.","ep"],
@@ -1207,6 +1210,7 @@ window.EQ_TIPS = {
     ],
     "magically-sealed-bag": [
       ["Give Dargon the Note to Arantir to spawn Arantir, then hand him all three staves.","ep"],
+      ["EQProgression's final-turn-in step says Everfrost, but Dargon is in Halas everywhere else in both guides. Look for her in Halas.","ep"],
     ],
   },
 };
