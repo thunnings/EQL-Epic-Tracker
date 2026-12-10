@@ -429,6 +429,117 @@ function renderZones() {
   $('zoneOut').innerHTML = h || '<p class="empty">Nothing left to find with these filters.</p>';
 }
 
+// ---------- Route ----------
+// Plans a zone-by-zone path through every step of the starred classes (all 16 with none starred).
+// Step order comes from deps.js. The plan covers the whole quest line, not just what's left, so it stays put
+// as you check steps off; finished stops are shown as done.
+const DEPS = window.EQ_DEPS || {};
+const ANY = 'Crafted / Vendor';
+function routeSteps(classes) {
+  const out = [];
+  for (const c of classes) {
+    const d = DEPS[c.k] || { after: {}, optional: [] };
+    const opt = new Set(d.optional.map(s => c.k + ':' + s));
+    for (const x of steps(c)) {
+      const key = x.id.slice(c.k.length + 1);
+      out.push(Object.assign({}, x, { pre: (d.after[key] || []).map(s => c.k + ':' + s), opt: opt.has(x.id) }));
+    }
+  }
+  return out;
+}
+function planRoute(list, W) {
+  const todo = list.filter(x => !x.opt), byId = {}, byZone = {}, kids = {}, tails = {};
+  for (const x of todo) { byId[x.id] = x; (byZone[x.z] = byZone[x.z] || []).push(x); }
+  for (const x of todo) for (const p of x.pre) (kids[p] = kids[p] || []).push(x.id);
+  // How many steps still hang off this one in the longest chain after it. Starting long chains early avoids a tail of one-step trips.
+  const tail = id => tails[id] !== undefined ? tails[id] : (tails[id] = Math.max(0, ...(kids[id] || []).map(k => 1 + tail(k))));
+  const done = new Set();
+  const ready = (x, d) => !d.has(x.id) && x.pre.every(p => d.has(p) || !byId[p]);
+  // Everything you can do in zone z (plus combines/vendor buys anywhere), repeating as each step unlocks the next.
+  function clear(z, d) {
+    const got = [], pool = (byZone[z] || []).concat(z === ANY ? [] : byZone[ANY] || []);
+    for (let more = true; more;) {
+      more = false;
+      for (const x of pool) if (ready(x, d)) { d.add(x.id); got.push(x); more = true; }
+    }
+    return got;
+  }
+  const stops = [], prep = clear(ANY, done).filter(x => x.z === ANY);
+  let cont = null;
+  for (;;) {
+    const zones = Object.keys(byZone).filter(z => z !== ANY && byZone[z].some(x => ready(x, done)));
+    if (!zones.length) break;
+    let best = null;
+    for (const z of zones) {
+      const d = new Set(done), got = clear(z, d), gain = got.filter(x => x.z === z).length;
+      let unlock = 0;
+      for (const x of todo) if (x.z !== z && x.z !== ANY && !done.has(x.id) && ready(x, d) && !ready(x, done)) unlock++;
+      const leftover = byZone[z].some(x => !d.has(x.id));
+      // More steps here is better; opening up steps elsewhere helps; staying on the same continent saves travel;
+      // a zone you'd have to come back to anyway is better left until more of it is open; starting long chains early helps.
+      const score = gain + W.unlock * unlock + (Z2C[z] === cont ? W.cont : 0) - (leftover ? W.revisit : 0) + W.chain * Math.max(0, ...got.map(x => tail(x.id)));
+      if (!best || score > best.score || (score === best.score && gain > best.gain)) best = { z, score, gain };
+    }
+    const got = clear(best.z, done);
+    stops.push({ z: best.z, here: got.filter(x => x.z === best.z), any: got.filter(x => x.z === ANY) });
+    cont = Z2C[best.z];
+  }
+  const visits = {};
+  for (const s of stops) s.visit = visits[s.z] = (visits[s.z] || 0) + 1;
+  for (const s of stops) s.visits = visits[s.z];
+  let hops = 0; for (let i = 1; i < stops.length; i++) if (Z2C[stops[i].z] !== Z2C[stops[i - 1].z]) hops++;
+  return { hops, prep, stops, stuck: todo.filter(x => !done.has(x.id)), optional: list.filter(x => x.opt), zones: Object.keys(visits).length };
+}
+// Catch typos in deps.js (or a step renamed in data.js without updating deps.js).
+for (const c of Q) {
+  const d = DEPS[c.k]; if (!d) { console.warn('deps.js: no entry for ' + c.k); continue; }
+  const ids = new Set(steps(c, blankProfile()).map(x => x.id.slice(c.k.length + 1)));
+  for (const k in d.after) for (const id of [k, ...d.after[k]]) if (!ids.has(id)) console.warn('deps.js: unknown step ' + c.k + ':' + id);
+  for (const id of d.optional) if (!ids.has(id)) console.warn('deps.js: unknown step ' + c.k + ':' + id);
+}
+const ROUTE_WEIGHTS = [
+  { unlock: 0.5, cont: 1.5, revisit: 1, chain: 0 },
+  { unlock: 0.5, cont: 1.5, revisit: 1, chain: 0.3 },
+  { unlock: 0.5, cont: 1.5, revisit: 2, chain: 0.5 },
+  { unlock: 0.5, cont: 3, revisit: 1, chain: 0.5 },
+];
+let routeCache = { key: '', plan: null };
+function currentRoute() {
+  const cls = activeClasses();
+  const key = S.active + '|' + cls.map(c => c.k + (P().custom[c.k] || []).length).join(',');
+  if (routeCache.key !== key) {
+    // The planner is greedy, so no single weighting wins for every mix of classes. Try a few and keep the
+    // route with the fewest stops, then the fewest continent changes.
+    const list = routeSteps(cls);
+    const plans = ROUTE_WEIGHTS.map(W => planRoute(list, W));
+    const cost = r => r.stops.length + 0.3 * r.hops;
+    routeCache = { key, plan: plans.reduce((a, b) => cost(b) < cost(a) ? b : a) };
+  }
+  return routeCache.plan;
+}
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function renderRoute() {
+  const r = currentRoute(), p = P(), cls = activeClasses(), hide = !!S.opts.routeHide;
+  const isDone = s => s.here.concat(s.any).every(x => p.done[x.id]);
+  const next = r.stops.findIndex(s => !isDone(s));
+  const total = r.stops.reduce((n, s) => n + s.here.length + s.any.length, 0) + r.prep.length;
+  const left = r.stops.filter(s => !isDone(s)).length;
+  const anyList = (xs, label) => xs.length ? `<div class="rany"><span>${label}</span>${xs.map(x => stepRow(x, 'route')).join('')}</div>` : '';
+  const stopCard = (s, i) => {
+    const d = isDone(s), here = s.z === cur.mapped, open = s.here.filter(x => !p.done[x.id]).length;
+    return `<div class="rstop${d ? ' done' : ''}${i === next ? ' next' : ''}${here ? ' cur' : ''}" id="rs${i}"><h3><b>${i + 1}</b><span class="rz"><button class="zl" data-z="${esc(s.z)}">${esc(s.z)}</button><small>${esc(Z2C[s.z] || '')}${s.visits > 1 ? ' · ' + ord(s.visit) + ' of ' + s.visits + ' visits' : ''}${here ? ' · you are here' : ''}${i === next ? ' · next stop' : ''}</small></span><em>${d ? 'done' : open + ' of ' + s.here.length + ' left'}</em></h3>
+    ${d && hide ? '' : s.here.map(x => stepRow(x, 'route')).join('') + anyList(s.any, 'Then, anywhere (combine, craft or buy):')}</div>`;
+  };
+  $('v-route').innerHTML = `<div class="card rhd"><div><h2>Route for ${cls.length === Q.length ? 'all 16 classes' : esc(cls.map(c => c.n).join(', '))}</h2>
+    <p class="hint">${r.stops.length} stops across ${r.zones} zones, ${total} steps. ${left ? left + ' stop' + (left === 1 ? '' : 's') + ' still to go.' : 'Every stop is done.'} ${p.tracked.length ? '' : '★ Star your classes on the By class tab to plan just for them.'}</p>
+    <p class="hint">Each stop lists everything you can do in that zone once the stops before it are done, including turn-ins that unlock the next part of a quest. Stops are ordered to get the most done per zone, stay on one continent when that costs nothing, and save zones you'd have to revisit until more of them is open. Kill and drop steps can be done earlier than shown.</p></div>
+    <div class="tools" style="margin-top:0">${next >= 0 ? `<button class="btn pri" id="rNext">Jump to stop ${next + 1}</button>` : ''}<label class="chk"><input type="checkbox" data-opt="routeHide" ${hide ? 'checked' : ''}> Collapse finished stops</label></div></div>
+    ${anyList(r.prep, 'Before you set out (buy or craft anywhere):') ? `<div class="rstop">${anyList(r.prep, 'Before you set out (buy or craft anywhere):')}</div>` : ''}
+    ${r.stops.map(stopCard).join('')}
+    ${r.stuck.length ? `<div class="card"><h3>Couldn't place</h3><p class="hint">These steps wait on something that isn't in the route.</p>${r.stuck.map(x => stepRow(x, 'route')).join('')}</div>` : ''}
+    ${r.optional.length ? `<details class="card ropt"><summary>Optional and fallback steps, not in the route (${r.optional.length})</summary>${r.optional.map(x => stepRow(x, 'route')).join('')}</details>` : ''}`;
+}
+
 // ---------- Activity ----------
 function renderActivity() {
   const a = S.activity;
@@ -473,6 +584,7 @@ function renderAll() {
   if (tab === 'here') renderHere();
   else if (tab === 'class') { renderTiles(); renderDetail(); }
   else if (tab === 'zone') renderZones();
+  else if (tab === 'route') renderRoute();
   else if (tab === 'activity') renderActivity();
   else if (tab === 'settings') renderSettings();
 }
@@ -522,6 +634,7 @@ document.addEventListener('click', async e => {
     case 'auto': status = await api.autodetect(); if (!status.gameDir) toast('Could not find EverQuest Legends. Use Choose folder.'); return renderAll();
     case 'openDir': return api.openFolder();
     case 'scan': el.disabled = true; el.textContent = 'Scanning…'; { const r = await api.scanLog(); if (!r.ok) toast(r.error); else if (!r.loot) toast('Scanned ' + r.lines + ' lines: no epic loot found'); } return renderAll();
+    case 'rNext': { const i = currentRoute().stops.findIndex(s => !s.here.concat(s.any).every(x => P().done[x.id])); const el2 = $('rs' + i); if (el2) el2.scrollIntoView({ block: 'start' }); return; }
     case 'updPill': return api.applyUpdate();
     case 'appLog': return api.openAppLog();
     case 'rescan': status = await api.rescanInventory(); S.invSeen = {}; return renderAll();

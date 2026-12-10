@@ -136,6 +136,28 @@ textarea{min-height:84px;resize:vertical}
 .zone h3{font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .zone .step{grid-template-columns:36px minmax(0,1fr) auto}
 
+/* route */
+.rhd{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.rhd>div:first-child{flex:1 1 420px}
+.rhd h2{font-size:22px}
+.rstop{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;scroll-margin-top:10px}
+.rstop.next{box-shadow:0 0 0 2px var(--jade)}
+.rstop.cur{box-shadow:0 0 0 2px var(--acc)}
+.rstop.done{opacity:.7}
+.rstop h3{display:flex;gap:12px;align-items:center;font-size:17px}
+.rstop h3>b{font:700 18px Cinzel,serif;color:var(--acc);min-width:34px;text-align:center}
+.rstop.done h3>b{color:var(--done)}
+.rstop .rz{flex:1;min-width:0}
+.rstop .rz small{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute)}
+.rstop h3 em{font:600 12px "Source Sans 3",sans-serif;color:var(--mute);font-style:normal;white-space:nowrap}
+.zl{border:0;background:none;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.zl:hover{text-decoration:underline}
+.rany{margin-top:6px;padding-top:4px;border-top:1px solid var(--line)}
+.rany:first-child{margin-top:0;padding-top:0;border-top:0}
+.rany>span{display:block;font-size:13px;font-weight:700;color:var(--jade);margin:4px 0 2px}
+.ropt{margin-top:12px}
+.ropt summary{cursor:pointer;font-weight:700}
+
 /* activity + settings */
 .feed{list-style:none;margin:0;padding:0}
 .feed li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -173,6 +195,7 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
     <button role="tab" data-tab="here">Here</button>
     <button role="tab" data-tab="class">By class</button>
     <button role="tab" data-tab="zone">By zone</button>
+    <button role="tab" data-tab="route">Route</button>
     <button role="tab" data-tab="activity">Activity<span class="badge" id="actBadge" hidden>0</span></button>
     <button role="tab" data-tab="settings">Settings</button>
   </nav>
@@ -193,12 +216,14 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
     </div>
     <div id="zoneOut"></div>
   </section>
+  <section class="view" id="v-route" hidden></section>
   <section class="view" id="v-activity" hidden></section>
   <section class="view" id="v-settings" hidden></section>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="bridge.js"></script>
 <script src="data.js"></script>
+<script src="deps.js"></script>
 <script src="legacy-ids.js"></script>
 <script src="app.js"></script>
 </body>

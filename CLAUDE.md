@@ -23,6 +23,7 @@ A Windows companion app for **EverQuest Legends (EQL): Rulers of Kunark** that t
   - `bridge.js`: talks to `MainWindow.cs` through `chrome.webview.postMessage`. Calls go out as `{kind:"call", id, method, arg}`; replies, events and status messages come back.
   - `data.js`: all quest data (see below).
   - `legacy-ids.js`: map from old step ids to current ones (see below).
+  - `deps.js`: step order for the Route tab (`window.EQ_DEPS`): for each class, which steps must be done before each step (`after`), and fallback steps left out of the route (`optional`). Written by hand from the EQProgression guides.
   - `app.js`: the UI (tabs Here / By class / By zone / Activity / Settings), per-character profiles, and item matching. Item name variants live in `ITEM_ALIAS` and zone name variants in `ZONE_ALIAS`. Multi-count requirements live in `REQS`/`reqsFor`, which feed `haveCount` and `stepState`. Event handlers are `onLoot`/`onInventory`.
 - `tests/EqlEpicTracker.Core.Tests/`: a dependency-free test runner (a console app, no xUnit/NUnit), including an end-to-end run against a fake game folder.
 
@@ -55,6 +56,7 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 - Step ids are **name-based**: `<classkey>:<slug(item name)>`, with `-2`, `-3`, … for duplicates in the same class. Players' saved progress is keyed by these ids.
 - **If you rename, reorder or remove a step, add the old id → new id to `legacy-ids.js`** (`window.EQ_LEGACY_IDS`). `migrateIds()` in `app.js` applies it on load. Never break existing saves.
 - Old position-based ids (`cleric-0-3`) are already in the map. Leave them there.
+- `deps.js` is keyed by step id too. When you add, rename or remove a step, update its entries there: a new step with no entry is treated as "can be done any time". The app warns in the console about unknown ids.
 
 ## Item counts
 
