@@ -23,7 +23,7 @@ The app looks for the game folder on its own: Daybreak's default install folder,
 
 - **Here**: the zone you're in, with every epic step there for your starred classes. It jumps to this page when you zone. Instance names like *Karnor's Castle 2 (Refined)* are recognized.
 - **By class / By zone**: full checklists for all 16 epics, searchable, with a Kunark-only filter.
-- **Route**: a zone-by-zone path through the epics of your starred classes. Each stop lists everything you can do in that zone once the earlier stops are done, so turn-ins that unlock the next part of a quest land in the right order. Stops are ordered to get the most done per zone and to cut down on trips back.
+- **Route**: a zone-by-zone path through the epics of your starred classes. Each stop lists everything you can do in that zone once the earlier stops are done, so turn-ins that unlock the next part of a quest land in the right order. Stops are ordered to get the most done per zone and to cut down on trips back. **Re-plan from where I am** plans only what you have left, starting in the zone you're in; **Show the full plan** goes back to the whole route.
 - **Auto-checking**: steps are checked off from loot, forage, *You have been given*, and inventory files. Every auto-check appears in **Activity** with an **Undo** button.
 - **Per-character progress**: each character's progress is kept separately. The app switches when you log into another character.
 - **Past loot**: **Settings → Scan this whole log** picks up loot from before the tracker was running.

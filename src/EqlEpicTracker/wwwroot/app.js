@@ -431,8 +431,10 @@ function renderZones() {
 
 // ---------- Route ----------
 // Plans a zone-by-zone path through every step of the starred classes (all 16 with none starred).
-// Step order comes from deps.js. The plan covers the whole quest line, not just what's left, so it stays put
-// as you check steps off; finished stops are shown as done.
+// Step order comes from deps.js. By default the plan covers the whole quest line, so it stays put as you check
+// steps off; finished stops are shown as done. "Re-plan from where I am" saves a snapshot (profile.routeFrom:
+// the zone you're in and the steps done at that moment) and plans only what was left then, starting in that zone.
+// It's a snapshot, not live, so stop numbers don't shift while you play.
 const DEPS = window.EQ_DEPS || {};
 const ANY = 'Crafted / Vendor';
 function routeSteps(classes) {
@@ -447,13 +449,14 @@ function routeSteps(classes) {
   }
   return out;
 }
-function planRoute(list, W) {
+function planRoute(list, W, from) {
   const todo = list.filter(x => !x.opt), byId = {}, byZone = {}, kids = {}, tails = {};
   for (const x of todo) { byId[x.id] = x; (byZone[x.z] = byZone[x.z] || []).push(x); }
   for (const x of todo) for (const p of x.pre) (kids[p] = kids[p] || []).push(x.id);
   // How many steps still hang off this one in the longest chain after it. Starting long chains early avoids a tail of one-step trips.
   const tail = id => tails[id] !== undefined ? tails[id] : (tails[id] = Math.max(0, ...(kids[id] || []).map(k => 1 + tail(k))));
-  const done = new Set();
+  const done = new Set(from ? todo.filter(x => from.done[x.id]).map(x => x.id) : []);
+  const before = done.size;
   const ready = (x, d) => !d.has(x.id) && x.pre.every(p => d.has(p) || !byId[p]);
   // Everything you can do in zone z (plus combines/vendor buys anywhere), repeating as each step unlocks the next.
   function clear(z, d) {
@@ -465,12 +468,14 @@ function planRoute(list, W) {
     return got;
   }
   const stops = [], prep = clear(ANY, done).filter(x => x.z === ANY);
-  let cont = null;
+  let cont = from && from.zone ? Z2C[from.zone] : null;
   for (;;) {
     const zones = Object.keys(byZone).filter(z => z !== ANY && byZone[z].some(x => ready(x, done)));
     if (!zones.length) break;
     let best = null;
-    for (const z of zones) {
+    // Re-planning: if there's something to do in the zone you're standing in, that's stop 1.
+    if (!stops.length && from && zones.includes(from.zone)) best = { z: from.zone };
+    if (!best) for (const z of zones) {
       const d = new Set(done), got = clear(z, d), gain = got.filter(x => x.z === z).length;
       let unlock = 0;
       for (const x of todo) if (x.z !== z && x.z !== ANY && !done.has(x.id) && ready(x, d) && !ready(x, done)) unlock++;
@@ -488,7 +493,7 @@ function planRoute(list, W) {
   for (const s of stops) s.visit = visits[s.z] = (visits[s.z] || 0) + 1;
   for (const s of stops) s.visits = visits[s.z];
   let hops = 0; for (let i = 1; i < stops.length; i++) if (Z2C[stops[i].z] !== Z2C[stops[i - 1].z]) hops++;
-  return { hops, prep, stops, stuck: todo.filter(x => !done.has(x.id)), optional: list.filter(x => x.opt), zones: Object.keys(visits).length };
+  return { before, hops, prep, stops, stuck: todo.filter(x => !done.has(x.id)), optional: list.filter(x => x.opt), zones: Object.keys(visits).length };
 }
 // Catch typos in deps.js (or a step renamed in data.js without updating deps.js).
 for (const c of Q) {
@@ -506,12 +511,13 @@ const ROUTE_WEIGHTS = [
 let routeCache = { key: '', plan: null };
 function currentRoute() {
   const cls = activeClasses();
-  const key = S.active + '|' + cls.map(c => c.k + (P().custom[c.k] || []).length).join(',');
+  const from = P().routeFrom || null;
+  const key = S.active + '|' + (from ? from.t : '') + '|' + cls.map(c => c.k + (P().custom[c.k] || []).length).join(',');
   if (routeCache.key !== key) {
     // The planner is greedy, so no single weighting wins for every mix of classes. Try a few and keep the
     // route with the fewest stops, then the fewest continent changes.
     const list = routeSteps(cls);
-    const plans = ROUTE_WEIGHTS.map(W => planRoute(list, W));
+    const plans = ROUTE_WEIGHTS.map(W => planRoute(list, W, from));
     const cost = r => r.stops.length + 0.3 * r.hops;
     routeCache = { key, plan: plans.reduce((a, b) => cost(b) < cost(a) ? b : a) };
   }
@@ -532,8 +538,9 @@ function renderRoute() {
   };
   $('v-route').innerHTML = `<div class="card rhd"><div><h2>Route for ${cls.length === Q.length ? 'all 16 classes' : esc(cls.map(c => c.n).join(', '))}</h2>
     <p class="hint">${r.stops.length} stops across ${r.zones} zones, ${total} steps. ${left ? left + ' stop' + (left === 1 ? '' : 's') + ' still to go.' : 'Every stop is done.'} ${p.tracked.length ? '' : '★ Star your classes on the By class tab to plan just for them.'}</p>
+    ${p.routeFrom ? `<p class="hint rfrom">Re-planned ${p.routeFrom.zone ? 'from ' + esc(p.routeFrom.zone) + ' ' : ''}(${esc(fmtTime(p.routeFrom.t))}). ${r.before} step${r.before === 1 ? '' : 's'} you had already done ${r.before === 1 ? 'is' : 'are'} left out.</p>` : ''}
     <p class="hint">Each stop lists everything you can do in that zone once the stops before it are done, including turn-ins that unlock the next part of a quest. Stops are ordered to get the most done per zone, stay on one continent when that costs nothing, and save zones you'd have to revisit until more of them is open. Kill and drop steps can be done earlier than shown.</p></div>
-    <div class="tools" style="margin-top:0">${next >= 0 ? `<button class="btn pri" id="rNext">Jump to stop ${next + 1}</button>` : ''}<label class="chk"><input type="checkbox" data-opt="routeHide" ${hide ? 'checked' : ''}> Collapse finished stops</label></div></div>
+    <div class="tools" style="margin-top:0">${next >= 0 ? `<button class="btn pri" id="rNext">Jump to stop ${next + 1}</button>` : ''}<button class="btn" id="rFrom" title="Plan only what's left, starting in the zone you're in">Re-plan from where I am</button>${p.routeFrom ? '<button class="btn" id="rFull">Show the full plan</button>' : ''}<label class="chk"><input type="checkbox" data-opt="routeHide" ${hide ? 'checked' : ''}> Collapse finished stops</label></div></div>
     ${anyList(r.prep, 'Before you set out (buy or craft anywhere):') ? `<div class="rstop">${anyList(r.prep, 'Before you set out (buy or craft anywhere):')}</div>` : ''}
     ${r.stops.map(stopCard).join('')}
     ${r.stuck.length ? `<div class="card"><h3>Couldn't place</h3><p class="hint">These steps wait on something that isn't in the route.</p>${r.stuck.map(x => stepRow(x, 'route')).join('')}</div>` : ''}
@@ -635,6 +642,13 @@ document.addEventListener('click', async e => {
     case 'openDir': return api.openFolder();
     case 'scan': el.disabled = true; el.textContent = 'Scanning…'; { const r = await api.scanLog(); if (!r.ok) toast(r.error); else if (!r.loot) toast('Scanned ' + r.lines + ' lines: no epic loot found'); } return renderAll();
     case 'rNext': { const i = currentRoute().stops.findIndex(s => !s.here.concat(s.any).every(x => P().done[x.id])); const el2 = $('rs' + i); if (el2) el2.scrollIntoView({ block: 'start' }); return; }
+    case 'rFrom': {
+      const done = {}; for (const id in P().done) done[id] = 1;
+      P().routeFrom = { t: Date.now(), zone: cur.mapped || '', done };
+      save(); renderAll(); $('main').scrollTop = 0;
+      return toast(cur.mapped ? 'Route re-planned from ' + cur.mapped : 'Route re-planned from your progress');
+    }
+    case 'rFull': delete P().routeFrom; save(); renderAll(); $('main').scrollTop = 0; return;
     case 'updPill': return api.applyUpdate();
     case 'appLog': return api.openAppLog();
     case 'rescan': status = await api.rescanInventory(); S.invSeen = {}; return renderAll();
@@ -694,6 +708,11 @@ function migrateIds() {
         if (!legacy.test(id)) next[id] = p[field][id];
       }
       p[field] = next;
+    }
+    if (p.routeFrom && p.routeFrom.done) {
+      const next = {};
+      for (const id in p.routeFrom.done) { if (map[id]) { next[map[id]] = 1; continue; } if (!legacy.test(id)) next[id] = 1; }
+      p.routeFrom.done = next;
     }
   }
   for (const a of S.activity) if (a.undo && a.undo.ids.some(id => legacy.test(id) || map[id])) a.undo = null;
