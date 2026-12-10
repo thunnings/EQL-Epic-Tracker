@@ -382,7 +382,7 @@ function renderHere() {
 
 // ---------- By class ----------
 function renderTiles() {
-  $('tiles').innerHTML = Q.map(c => { const [d, t] = prog(c); const tr = P().tracked.includes(c.k); return `<div class="tile" role="button" tabindex="0" data-c="${c.k}" aria-pressed="${sel === c.k}"><button class="star" data-star="${c.k}" aria-pressed="${tr}" aria-label="Star ${esc(c.n)}">${tr ? '★' : '☆'}</button><h3>${esc(c.n)}</h3><small>${esc(c.w)}</small><div class="bar"><i style="width:${t ? d / t * 100 : 0}%"></i></div><span class="pc">${d} / ${t}${d === t && t ? ' · done' : ''}</span></div>`; }).join('');
+  $('tiles').innerHTML = Q.map(c => { const [d, t] = prog(c); const tr = P().tracked.includes(c.k); return `<div class="tile" role="button" tabindex="0" data-c="${c.k}" aria-pressed="${sel === c.k}"><button class="star" data-star="${c.k}" aria-pressed="${tr}" aria-label="Star ${esc(c.n)}">${tr ? '★' : '☆'}</button><h3>${esc(c.n)}</h3><small title="${esc(c.w)}">${esc(c.w)}</small><div class="prow"><div class="bar"><i style="width:${t ? d / t * 100 : 0}%"></i></div><span class="pc">${d} / ${t}${d === t && t ? ' · done' : ''}</span></div></div>`; }).join('');
 }
 // Guide links: EQProgression is the primary source; the EQL Wiki page is shown smaller underneath.
 function guideLinks(c) {
@@ -490,6 +490,11 @@ function showTab(t, zone) {
 }
 
 // ---------- interactions ----------
+// Scroll the class detail into view just below the pinned class tiles (not hidden behind them).
+function scrollToDetail() {
+  const m = $('main'), d = $('det'), tiles = $('tiles');
+  m.scrollTop += d.getBoundingClientRect().top - tiles.getBoundingClientRect().bottom - 10;
+}
 function toggleStar(k) { const p = P(); p.tracked = p.tracked.includes(k) ? p.tracked.filter(x => x !== k) : [...p.tracked, k]; save(); renderAll(); }
 let armed = null;
 document.addEventListener('click', async e => {
@@ -499,7 +504,7 @@ document.addEventListener('click', async e => {
   if (el.dataset.tabGo) return showTab(el.dataset.tabGo);
   if (el.id === 'zonePill') return showTab('here');
   if (el.dataset.star) { e.stopPropagation(); return toggleStar(el.dataset.star); }
-  if (el.dataset.c) { sel = sel === el.dataset.c ? null : el.dataset.c; renderTiles(); renderDetail(); if (sel) $('det').scrollIntoView({ block: 'start' }); return; }
+  if (el.dataset.c) { sel = sel === el.dataset.c ? null : el.dataset.c; renderTiles(); renderDetail(); if (sel) scrollToDetail(); return; }
   if (el.dataset.z) { $('fTr').checked = false; $('fK').checked = false; $('q').value = ''; return showTab('zone', el.dataset.z); }
   if (el.dataset.url) return api.openUrl(el.dataset.url);
   if (el.dataset.del) { const id = el.dataset.del; P().custom[sel] = (P().custom[sel] || []).filter(x => x.id !== id); delete P().done[id]; save(); return renderAll(); }
