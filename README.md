@@ -6,7 +6,7 @@ A Windows companion for **EverQuest Legends: Rulers of Kunark** that tracks all 
 
 Download **`EqlEpicTracker-win-Setup.exe`** from the [latest release](https://github.com/thunnings/EQL-Epic-Tracker/releases/latest) and run it. It installs for your Windows user only, with no admin prompt. It also installs the .NET 8 Desktop Runtime and WebView2 if they're missing.
 
-After that, the app updates itself. When a new version is downloaded, an orange **"restart to install"** button appears in the header. If you just close the app, the update installs then.
+After that, the app updates itself: it checks GitHub when it starts and every 4 hours while it stays open, and **Settings → Check for updates** checks right away. When a new version is downloaded, an orange **"restart to install"** button appears in the header. If you just close the app, the update installs then.
 
 The app isn't code-signed, so Windows SmartScreen warns on first install: click **More info → Run anyway**.
 

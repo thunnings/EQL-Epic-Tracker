@@ -40,6 +40,7 @@
     rescanInventory: () => call('inv:rescan'),
     setOnTop: on => call('win:onTop', !!on),
     openUrl: u => call('open:url', u),
+    checkUpdate: () => call('update:check'),
     applyUpdate: () => call('update:apply'),
     openAppLog: () => call('log:openAppLog'),
     onEvents: f => eventHandlers.push(f),

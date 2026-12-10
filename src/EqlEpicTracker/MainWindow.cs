@@ -32,6 +32,8 @@ public sealed class MainWindow : Window
     readonly AppSettings _settings;
     readonly DispatcherTimer _logTimer = new() { Interval = TimeSpan.FromMilliseconds(750) };
     readonly DispatcherTimer _invTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    // While the app stays open, look for a new release every few hours (it also checks at startup and from Settings).
+    readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(4) };
     bool _started;
 
     public MainWindow()
@@ -51,6 +53,7 @@ public sealed class MainWindow : Window
         _tracker.StatusChanged += PushStatus;
         _logTimer.Tick += (_, _) => Safe("poll log", _tracker.PollLog);
         _invTimer.Tick += (_, _) => Safe("poll inventory", () => _tracker.PollInventory(false));
+        _updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
 
         Loaded += async (_, _) => await InitAsync();
         Closing += (_, _) => OnClosing();
@@ -126,7 +129,20 @@ public sealed class MainWindow : Window
         Safe("first inventory poll", () => _tracker.PollInventory(true));
         _logTimer.Start();
         _invTimer.Start();
-        _ = _updater.CheckAsync(() => Dispatcher.Invoke(() => { _tracker.Status.UpdateReady = _updater.ReadyVersion; PushStatus(); }));
+        _updateTimer.Start();
+        _ = CheckForUpdateAsync();
+    }
+
+    /// <summary>Runs an update check and tells the page if a new version is ready. Returns the result for the Settings button.</summary>
+    async Task<string> CheckForUpdateAsync()
+    {
+        var result = await _updater.CheckAsync();
+        if (_updater.ReadyVersion != _tracker.Status.UpdateReady)
+        {
+            _tracker.Status.UpdateReady = _updater.ReadyVersion;
+            PushStatus();
+        }
+        return result.ToString();
     }
 
     void Post(object message)
@@ -235,6 +251,9 @@ public sealed class MainWindow : Window
             case "open:url":
                 if (arg.ValueKind == JsonValueKind.String) OpenExternal(arg.GetString());
                 return true;
+
+            case "update:check":
+                return new { result = await CheckForUpdateAsync(), version = _updater.ReadyVersion, current = Updater.CurrentVersion };
 
             case "update:apply":
                 _updater.ApplyAndRestart();
