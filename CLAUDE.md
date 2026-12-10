@@ -76,6 +76,11 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
   - push a tag `vX.Y.Z`, or
   - Actions → Build → Run workflow with `release_version` = `X.Y.Z`.
 - Bump the version for every release; never reuse one. Check the latest release before picking the next number.
+- **Release steps for Claude Code cloud sessions.** Pushing tags is blocked from these sessions, and the release step always tags the newest commit on `main`. So when Travis says "release it":
+  1. Do the work and commit it on the session branch, as usual.
+  2. Fast-forward `main` to the branch (`git push origin <commit>:refs/heads/main`). Travis's "release it" counts as permission to do this. If `main` has commits the branch lacks, merge `main` into the branch first.
+  3. Start the release on `main`, never on the session branch: `gh api -X POST repos/thunnings/eql-epic-tracker/actions/workflows/build.yml/dispatches -f ref=main -f 'inputs[release_version]=X.Y.Z'`.
+  4. Wait for the run to finish, then check that the release's assets are there and that the `vX.Y.Z` tag points at the commit you pushed.
 - Keep the Velopack NuGet package on `1.*` to match the `vpk` 1.x CLI.
 - Keep the GitHub Actions on their Node 24 versions (checkout@v7, setup-dotnet@v6, upload-artifact@v7).
 
