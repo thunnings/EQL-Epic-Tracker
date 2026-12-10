@@ -92,6 +92,13 @@ main{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:18px 18px 50px}
 .src{display:block;color:var(--mute);font-size:13px}
 .step.locked .it{color:var(--lock)}
 .wait{display:block;font-size:12px;font-weight:600;color:var(--lock)}
+.tips{grid-column:2/-1;margin:-2px 0 4px;font-size:13px}
+.tips summary{cursor:pointer;color:var(--jade);font-weight:600;font-size:12px;width:max-content;list-style-position:inside}
+.tips summary:hover{text-decoration:underline}
+.tips ul{margin:4px 0 2px;padding-left:18px;color:var(--ink)}
+.tips li{margin:3px 0;line-height:1.35}
+.tsrc{background:none;border:0;padding:0;margin-left:3px;font:600 11px "Source Sans 3",sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+.tsrc:hover{color:var(--acc);text-decoration:underline}
 .step.done .it,.step.done .src{color:var(--done);text-decoration:line-through}
 .tag{display:inline-block;font:700 11px "Source Sans 3",sans-serif;text-decoration:none;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--soft);color:var(--good);border:1px solid var(--line)}
 .tag.held{color:var(--jade)}
@@ -228,6 +235,7 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
 <script src="bridge.js"></script>
 <script src="data.js"></script>
 <script src="deps.js"></script>
+<script src="tips.js"></script>
 <script src="legacy-ids.js"></script>
 <script src="app.js"></script>
 </body>

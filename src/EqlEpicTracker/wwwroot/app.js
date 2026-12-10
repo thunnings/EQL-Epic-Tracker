@@ -343,8 +343,28 @@ function stepRow(x, mode, opts) {
   else right = `<span class="cl">${esc(x.c.n)}</span>`;
   const wait = opts && opts.lock ? waitingOn(x, p) : [];
   const waitLine = wait.length ? `<span class="wait">Needs first: ${esc(wait.slice(0, 2).join(', '))}${wait.length > 2 ? ' +' + (wait.length - 2) + ' more' : ''}</span>` : '';
-  return `<div class="step${d ? ' done' : ''}${wait.length ? ' locked' : ''}"${wait.length ? ` title="Needs first: ${esc(wait.join(', '))}"` : ''}><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${waitLine}${d ? '' : needLine(x)}</label><span class="right">${right}</span></div>`;
+  return `<div class="step${d ? ' done' : ''}${wait.length ? ' locked' : ''}"${wait.length ? ` title="Needs first: ${esc(wait.join(', '))}"` : ''}><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${waitLine}${d ? '' : needLine(x)}</label><span class="right">${right}</span>${tipsBlock(x, uid)}</div>`;
 }
+// ---------- tips (tips.js) ----------
+// Each tip is [text, source]; source "ep" = the class's EQProgression guide, "wiki" = its EQL Wiki page, or a URL.
+const TIPS = window.EQ_TIPS || {};
+for (const k in TIPS) for (const id in TIPS[k]) if (!STEP_NAME[k + ':' + id]) console.warn('tips.js: unknown step', k + ':' + id);
+const openTips = new Set(); // which Tips sections are open, so they stay open when the page redraws
+function tipSource(src, c) {
+  if (src === 'ep') return ['EQProgression', c.ep];
+  if (src === 'wiki') return ['EQL Wiki', 'https://eqlwiki.com/' + c.u];
+  const host = String(src).replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+  const name = /eqprogression/.test(host) ? 'EQProgression' : /eqlwiki/.test(host) ? 'EQL Wiki' : /reddit/.test(host) ? 'r/eqlegends' : host;
+  return [name, src];
+}
+function tipsBlock(x, uid) {
+  if (x.cu) return '';
+  const list = (TIPS[x.c.k] || {})[x.id.slice(x.c.k.length + 1)];
+  if (!list || !list.length) return '';
+  const items = list.map(([t, src]) => { const [name, url] = tipSource(src, x.c); return `<li>${esc(t)} <button class="tsrc" data-url="${esc(url)}" title="${esc(url)}">${esc(name)} ↗</button></li>`; }).join('');
+  return `<details class="tips" data-tip="${esc(uid)}"${openTips.has(uid) ? ' open' : ''}><summary>Tips (${list.length})</summary><ul>${items}</ul></details>`;
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.tip) { if (d.open) openTips.add(d.dataset.tip); else openTips.delete(d.dataset.tip); } }, true);
 function zoneSteps(z, trackedOnly) {
   const out = [];
   for (const c of (trackedOnly ? activeClasses() : Q)) for (const x of steps(c)) if (x.z === z) out.push(x);
