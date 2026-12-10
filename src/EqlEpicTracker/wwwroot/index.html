@@ -11,8 +11,8 @@
 @font-face{font-family:"Source Sans 3";font-weight:400;src:url(fonts/source-sans-3-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-weight:600;src:url(fonts/source-sans-3-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-weight:700;src:url(fonts/source-sans-3-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0d201c;--panel:#132c26;--line:#24453c;--ink:#ece6d6;--mute:#9fb4ab;--acc:#e5654a;--jade:#5fbf9f;--soft:#183831;--done:#62786f;--hd:#0a1916;--good:#7fd49a}
-:root.light{color-scheme:light;--bg:#eef2ee;--panel:#fff;--line:#cdd9d2;--ink:#10241f;--mute:#4f6660;--acc:#b8361f;--jade:#1f6b57;--soft:#e2ebe5;--done:#8fa39b;--hd:#1f6b57;--good:#1f7a43}
+:root{color-scheme:dark;--bg:#0d201c;--panel:#132c26;--line:#24453c;--ink:#ece6d6;--mute:#9fb4ab;--acc:#e5654a;--jade:#5fbf9f;--soft:#183831;--done:#62786f;--hd:#0a1916;--good:#7fd49a;--lock:#e0b354}
+:root.light{color-scheme:light;--bg:#eef2ee;--panel:#fff;--line:#cdd9d2;--ink:#10241f;--mute:#4f6660;--acc:#b8361f;--jade:#1f6b57;--soft:#e2ebe5;--done:#8fa39b;--hd:#1f6b57;--good:#1f7a43;--lock:#8a5a00}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Source Sans 3",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -90,6 +90,8 @@ main{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:18px 18px 50px}
 .step label{cursor:pointer;padding:5px 0}
 .it{font-weight:600}
 .src{display:block;color:var(--mute);font-size:13px}
+.step.locked .it{color:var(--lock)}
+.wait{display:block;font-size:12px;font-weight:600;color:var(--lock)}
 .step.done .it,.step.done .src{color:var(--done);text-decoration:line-through}
 .tag{display:inline-block;font:700 11px "Source Sans 3",sans-serif;text-decoration:none;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--soft);color:var(--good);border:1px solid var(--line)}
 .tag.held{color:var(--jade)}
@@ -215,6 +217,7 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
       <label class="chk"><input type="checkbox" id="fK"> Kunark only</label>
       <label class="chk"><input type="checkbox" id="fTr" checked> Starred classes</label>
     </div>
+    <p class="hint"><span style="color:var(--lock);font-weight:700">Gold</span> items need an earlier step of the same quest first. Hover one to see everything it's waiting on.</p>
     <div id="zoneOut"></div>
   </section>
   <section class="view" id="v-route" hidden></section>

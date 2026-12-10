@@ -117,6 +117,7 @@ for (const c of Q) c.s.forEach(sec => sec[1].forEach(st => {
   for (const n of new Set(st.names)) (GIDX[n] = GIDX[n] || []).push({ c, id: st.id });
 }));
 const BY = {}; for (const c of Q) BY[c.k] = c;
+const STEP_NAME = {}; for (const c of Q) for (const sec of c.s) for (const st of sec[1]) STEP_NAME[st.id] = st[0];
 
 // ---------- state ----------
 const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {}, loot: {} });
@@ -323,7 +324,16 @@ function needLine(x) {
   if (!st.multi) return '';
   return `<span class="need">${st.parts.map(q => `<span class="q${q.have >= q.qty ? ' ok' : ''}">${esc(q.label)} <b>${q.have}/${q.qty}</b></span>`).join('')}</span>`;
 }
-function stepRow(x, mode) {
+// Steps still waiting on an earlier step of the same class (from deps.js), by item name. Done steps never wait.
+// Fallback steps (deps.js "optional") don't hold anything up.
+function waitingOn(x, p) {
+  if (p.done[x.id] || x.cu) return [];
+  const d = (window.EQ_DEPS || {})[x.c.k]; if (!d) return [];
+  const key = x.id.slice(x.c.k.length + 1), opt = d.optional;
+  return (d.after[key] || []).filter(k => !opt.includes(k) && !p.done[x.c.k + ':' + k]).map(k => STEP_NAME[x.c.k + ':' + k] || k);
+}
+// opts.lock: show steps that need an earlier step first in a different color, with what they're waiting on.
+function stepRow(x, mode, opts) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
   const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
@@ -331,7 +341,9 @@ function stepRow(x, mode) {
   let right = '';
   if (mode === 'class') right = (x.cu ? `<button class="del" data-del="${esc(x.id)}">Remove</button>` : '') + `<button class="zc${k ? ' k' : ''}${here ? ' here' : ''}" data-z="${esc(x.z)}">${esc(x.z)}</button>`;
   else right = `<span class="cl">${esc(x.c.n)}</span>`;
-  return `<div class="step${d ? ' done' : ''}"><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${d ? '' : needLine(x)}</label><span class="right">${right}</span></div>`;
+  const wait = opts && opts.lock ? waitingOn(x, p) : [];
+  const waitLine = wait.length ? `<span class="wait">Needs first: ${esc(wait.slice(0, 2).join(', '))}${wait.length > 2 ? ' +' + (wait.length - 2) + ' more' : ''}</span>` : '';
+  return `<div class="step${d ? ' done' : ''}${wait.length ? ' locked' : ''}"${wait.length ? ` title="Needs first: ${esc(wait.join(', '))}"` : ''}><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${waitLine}${d ? '' : needLine(x)}</label><span class="right">${right}</span></div>`;
 }
 function zoneSteps(z, trackedOnly) {
   const out = [];
@@ -424,7 +436,7 @@ function renderZones() {
   for (const cn of Object.keys(CONT)) {
     const zs = CONT[cn].filter(z => map[z]).sort((a, b) => (b === cur.mapped) - (a === cur.mapped) || map[b].length - map[a].length);
     if (!zs.length) continue;
-    h += `<div class="cont"><h2>${cn}</h2><div class="zones">${zs.map(z => `<div class="zone${z === cur.mapped ? ' cur' : ''}" data-zone="${esc(z)}"><h3>${esc(z)}${z === cur.mapped ? ' · you are here' : ''}<em>${map[z].length} to find</em></h3>${map[z].map(x => stepRow(x, 'zone')).join('')}</div>`).join('')}</div></div>`;
+    h += `<div class="cont"><h2>${cn}</h2><div class="zones">${zs.map(z => `<div class="zone${z === cur.mapped ? ' cur' : ''}" data-zone="${esc(z)}"><h3>${esc(z)}${z === cur.mapped ? ' · you are here' : ''}<em>${map[z].length} to find</em></h3>${map[z].map(x => stepRow(x, 'zone', { lock: true })).join('')}</div>`).join('')}</div></div>`;
   }
   $('zoneOut').innerHTML = h || '<p class="empty">Nothing left to find with these filters.</p>';
 }
