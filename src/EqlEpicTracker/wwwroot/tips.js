@@ -2,6 +2,8 @@
 // Paraphrased from the guides, never copied. Keys are step ids without the "<class>:" prefix (as in deps.js).
 // Each tip is [text, source]: "ep" = the class's EQProgression guide (c.ep), "wiki" = its EQL Wiki page (c.u),
 // "discord" = the EQ Legends Discord server (shown without a link), or a full URL. If you rename a step in data.js, rename it here too.
+// When r/eqlegends was last searched for tips (via Gemini). Update this every time new Reddit tips are added.
+window.EQ_REDDIT_CHECKED = "Dec 10 2026";
 window.EQ_TIPS = {
   bard: {
     "torch-of-misty": [

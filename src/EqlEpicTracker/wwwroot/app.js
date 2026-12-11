@@ -619,7 +619,7 @@ function renderSettings() {
   <div class="tools"><button class="btn" id="exp">Copy backup to clipboard</button></div>
   <textarea id="impTxt" placeholder="Paste a backup here to restore it" style="margin-top:10px"></textarea><div class="tools"><button class="btn" id="imp">Restore from pasted backup</button></div></div>
   <div class="card"><h3>About</h3><p>EQL Epic Tracker ${esc(st.version || '')}${st.updateReady ? ' · version ' + esc(st.updateReady) + ' downloaded, restart to install' : ''}</p><p class="hint">Updates download automatically from GitHub when the app starts and every few hours while it's open. If something isn't working, the app log helps track it down.</p><div class="tools">${st.updateReady ? '<button class="btn pri" id="updPill2">Restart to install ' + esc(st.updateReady) + '</button>' : '<button class="btn" id="chkUpd">Check for updates</button>'}<button class="btn" id="appLog">Open the app log</button></div></div>
-  <p class="hint">Quest data follows the EQProgression 1.0 epic guides, checked step by step on Dec 9 2026. Each class links its EQL Wiki page and lists where the two differ. Not affiliated with Daybreak, Game Jawn or EQProgression.</p></div>`;
+  <p class="hint">Quest data follows the EQProgression 1.0 epic guides, checked step by step on Dec 9 2026. Each class links its EQL Wiki page and lists where the two differ.${window.EQ_REDDIT_CHECKED ? ' Player tips from r/eqlegends last gathered on ' + esc(window.EQ_REDDIT_CHECKED) + '.' : ''} Not affiliated with Daybreak, Game Jawn or EQProgression.</p></div>`;
 }
 
 function renderAll() {
