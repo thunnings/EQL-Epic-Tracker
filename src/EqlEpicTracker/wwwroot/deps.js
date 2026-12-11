@@ -122,7 +122,6 @@ window.EQ_DEPS = {
       "enchanted-clay": ["jade-reaver"],
       "runecrested-bowl": ["ancient-pattern", "platinum-speckled-powder", "enchanted-clay"],
       "softly-glowing-stone": ["hardened-mixture", "runecrested-bowl"],
-      "pulsing-green-stone": ["summoned-firefly-globe-spell-resurrection"],
       "warmly-glowing-stone": ["softly-glowing-stone", "pulsing-green-stone"],
       "elaborate-scimitar": ["warmly-glowing-stone"],
       "warm-pulsing-treant-heart": ["clean-lakewater", "ancient-rock", "chunk-of-tundra"],
@@ -133,7 +132,7 @@ window.EQ_DEPS = {
       "cleansed-spirit-of-kunark": ["green-tree-bark", "pure-lakewater", "froglok-essence", "pod-of-seawater"],
       "nature-walkers-scimitar": ["elaborate-scimitar", "cleansed-spirit-of-antonica", "cleansed-spirit-of-faydwer", "cleansed-spirit-of-kunark"],
     },
-    optional: []
+    optional: ["summoned-firefly-globe-spell-resurrection"]
   },
   enchanter: {
     after: {
@@ -271,7 +270,6 @@ window.EQ_DEPS = {
       "enchanted-clay": ["jade-reaver"],
       "runecrested-bowl": ["ancient-pattern", "platinum-speckled-powder", "enchanted-clay"],
       "softly-glowing-stone": ["hardened-mixture", "runecrested-bowl"],
-      "pulsing-green-stone": ["summoned-firefly-globe-spell-resurrection"],
       "warmly-glowing-stone": ["softly-glowing-stone", "pulsing-green-stone"],
       "ancient-longsword": ["warmly-glowing-stone"],
       "soulbound-hammer": ["shiny-tin-bowl"],
@@ -283,7 +281,7 @@ window.EQ_DEPS = {
       "refined-mithril-blade": ["small-bit-of-mithril-ore"],
       "earthcaller": ["refined-mithril-blade", "shattered-emerald-of-corruption"],
     },
-    optional: []
+    optional: ["summoned-firefly-globe-spell-resurrection"]
   },
   rogue: {
     after: {

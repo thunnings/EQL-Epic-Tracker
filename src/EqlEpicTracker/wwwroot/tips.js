@@ -365,13 +365,10 @@ window.EQ_TIPS = {
       ["No-fail combine at a pottery wheel.","ep"],
     ],
     "summoned-firefly-globe-spell-resurrection": [
-      ["The Firefly Globe comes from Dance of the Fireflies, castable only at night (about 7 PM to 4 AM); it's temporary and no-trade. Buy the Resurrection scroll from a cleric spell vendor.","ep"],
+      ["Skip this on EQ Legends: the globe and scroll were only for the Venril Sathir remains, and Drusilla now drops the Pulsing Green Stone instead.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "pulsing-green-stone": [
-      ["You need the triggered Venril: his remains appear about 20 hours after the regular Venril Sathir dies. Give the remains the globe, then the spirit the Resurrection scroll, and kill what spawns.","ep"],
-      ["He drops two stones but they're lore: bring a friend who needs one.","ep"],
-      ["The remains are indifferent and just stand there: gather your group as soon as they show on track.","wiki"],
-      ["Players report Legends replaced the Venril Sathir remains event: kill Drusilla, the new Karnor's Castle raid boss (entered from the voidling outside the castle), and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
+      ["On EQ Legends, Drusilla replaced the Venril Sathir remains event: kill her (she's the Karnor's Castle raid boss; enter from the voidling outside the castle) and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "warmly-glowing-stone": [
       ["Foloal is in the ruins or the city, depending on your server's expansion; track her.","ep"],
@@ -420,6 +417,9 @@ window.EQ_TIPS = {
     ],
     "cleansed-spirit-of-kunark": [
       ["Nekexin Virulence is by the water at the far north end, east of the evil outpost. Approach from the east to avoid the outpost.","wiki"],
+    ],
+    "rose-of-firiona": [
+      ["On EQ Legends, Rulers of Kunark replaced Firiona Vie with Tomar's Terrorfields: forage the rose there.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
   },
   enchanter: {
@@ -900,13 +900,10 @@ window.EQ_TIPS = {
       ["No-fail combine at a pottery wheel.","ep"],
     ],
     "summoned-firefly-globe-spell-resurrection": [
-      ["The Firefly Globe comes from Dance of the Fireflies, castable only at night (about 7 PM to 4 AM); it's temporary and no-trade. Buy the Resurrection scroll from a cleric spell vendor.","ep"],
+      ["Skip this on EQ Legends: the globe and scroll were only for the Venril Sathir remains, and Drusilla now drops the Pulsing Green Stone instead.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "pulsing-green-stone": [
-      ["You need the triggered Venril: his remains appear about 20 hours after the regular Venril Sathir dies. Give the remains the globe, then the spirit the Resurrection scroll, and kill what spawns.","ep"],
-      ["He drops two stones but they're lore: bring a friend who needs one.","ep"],
-      ["The remains are indifferent and just stand there: gather your group as soon as they show on track.","wiki"],
-      ["Players report Legends replaced the Venril Sathir remains event: kill Drusilla, the new Karnor's Castle raid boss (entered from the voidling outside the castle), and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
+      ["On EQ Legends, Drusilla replaced the Venril Sathir remains event: kill her (she's the Karnor's Castle raid boss; enter from the voidling outside the castle) and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "warmly-glowing-stone": [
       ["Foloal is in the ruins or the city, depending on your server's expansion; track her.","ep"],
@@ -935,6 +932,9 @@ window.EQ_TIPS = {
     ],
     "earthcaller": [
       ["Xanuusus the treant is around +1340, +500.","ep"],
+    ],
+    "rose-of-firiona": [
+      ["On EQ Legends, Rulers of Kunark replaced Firiona Vie with Tomar's Terrorfields: forage the rose there.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
   },
   rogue: {
