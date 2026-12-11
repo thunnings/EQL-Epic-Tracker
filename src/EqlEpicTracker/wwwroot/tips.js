@@ -1,7 +1,7 @@
 // Tips for each step: where things spawn, how to get them to drop, shortcuts.
 // Paraphrased from the guides, never copied. Keys are step ids without the "<class>:" prefix (as in deps.js).
 // Each tip is [text, source]: "ep" = the class's EQProgression guide (c.ep), "wiki" = its EQL Wiki page (c.u),
-// or a full URL. If you rename a step in data.js, rename it here too.
+// "discord" = the EQ Legends Discord server (shown without a link), or a full URL. If you rename a step in data.js, rename it here too.
 window.EQ_TIPS = {
   bard: {
     "torch-of-misty": [
@@ -32,6 +32,7 @@ window.EQ_TIPS = {
     ],
     "onyx-drake-gut": [
       ["Blackwing always drops the gut and is a fairly common spawn: clear the roaming trash around his area to bring him up.","ep"],
+      ["Blackwing spawns around 1734, 2002.","discord"],
     ],
     "red-wurm-gut": [
       ["Either named can spawn at +2800, +1030 or -270, -2550. Placeholders respawn every 1-2 minutes and wander, so two characters watching both spots helps.","ep"],

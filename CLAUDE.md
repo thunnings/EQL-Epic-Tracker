@@ -24,7 +24,7 @@ A Windows companion app for **EverQuest Legends (EQL): Rulers of Kunark** that t
   - `data.js`: all quest data (see below).
   - `legacy-ids.js`: map from old step ids to current ones (see below).
   - `deps.js`: step order for the Route tab (`window.EQ_DEPS`): for each class, which steps must be done before each step (`after`), and fallback steps left out of the route (`optional`). Written by hand from the EQProgression guides.
-  - `tips.js`: per-step tips (`window.EQ_TIPS`), keyed by class then step id without the class prefix (like `deps.js`). Each tip is `[text, source]`, where source is `"ep"` (the class's EQProgression guide), `"wiki"` (its eqlwiki page) or a full URL. Paraphrase; never copy guide text.
+  - `tips.js`: per-step tips (`window.EQ_TIPS`), keyed by class then step id without the class prefix (like `deps.js`). Each tip is `[text, source]`, where source is `"ep"` (the class's EQProgression guide), `"wiki"` (its eqlwiki page), `"discord"` (the EQ Legends Discord server, shown without a link) or a full URL. Paraphrase; never copy guide text.
   - `app.js`: the UI (tabs Here / By class / By zone / Activity / Settings), per-character profiles, and item matching. Item name variants live in `ITEM_ALIAS` and zone name variants in `ZONE_ALIAS`. Multi-count requirements live in `REQS`/`reqsFor`, which feed `haveCount` and `stepState`. Event handlers are `onLoot`/`onInventory`.
 - `tests/EqlEpicTracker.Core.Tests/`: a dependency-free test runner (a console app, no xUnit/NUnit), including an end-to-end run against a fake game folder.
 
