@@ -53,7 +53,7 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 - Known Legends changes:
   - Dirkog was removed, so the 500pp step goes to Dason Goldblade.
   - Drusilla (Karnor's Castle raid boss, entered from the voidling outside) replaced the Venril Sathir remains event, so she drops the Druid/Ranger Pulsing Green Stone; their Firefly Globe + Resurrection step is `optional` in `deps.js`.
-  - Rulers of Kunark replaced Firiona Vie with Tomar's Terrorfields. Steps still say "Firiona Vie" on purpose (Travis's call); a tip on the rose steps explains it.
+  - Rulers of Kunark replaced Firiona Vie with Tomar's Terrorfields. The zone is labelled "Tomar's Terrorfields (old Firiona Vie)" in `data.js`; `ZONE_ALIAS` maps both the new in-game name and "Firiona Vie" to it.
   - Many Beastlord steps moved to Kunark zones, but which zones isn't confirmed yet. Keep them under "Luclin (unconfirmed)" with "players report" tips until it is.
 - When checking a guide, read the whole page. Summaries have missed steps before (the Cleric Pearlescent Fragment, the Paladin SoulFire chain).
 

@@ -31,7 +31,9 @@ const ZONE_ALIAS = {
   'North Freeport': 'North Freeport', 'Freeport Sewers': 'North Freeport', 'Kedge': 'Kedge Keep',
   'Toxxulia': 'Toxxulia Forest', 'Paineel': 'Paineel', 'Dreadlands': 'Dreadlands', 'Overthere': 'The Overthere',
   'Lake Rathe': 'Lake Rathetear', 'West Commons': 'West Commonlands', 'East Commons': 'East Commonlands',
-  'Temple of Sol Ro': 'Temple of Solusek Ro', 'Erudin Crossing': 'Erud\'s Crossing'
+  'Temple of Sol Ro': 'Temple of Solusek Ro', 'Erudin Crossing': 'Erud\'s Crossing',
+  // Rulers of Kunark replaced Firiona Vie with Tomar's Terrorfields; data.js labels it with both names.
+  'Tomar\'s Terrorfields': 'Tomar\'s Terrorfields (old Firiona Vie)', 'Firiona Vie': 'Tomar\'s Terrorfields (old Firiona Vie)'
 };
 const ZIDX = {};
 for (const z in Z2C) ZIDX[zn(z)] = z;
