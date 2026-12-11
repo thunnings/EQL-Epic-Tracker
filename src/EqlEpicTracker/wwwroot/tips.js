@@ -37,6 +37,9 @@ window.EQ_TIPS = {
     "red-wurm-gut": [
       ["Either named can spawn at +2800, +1030 or -270, -2550. Placeholders respawn every 1-2 minutes and wander, so two characters watching both spots helps.","ep"],
       ["The gut is an uncommon drop.","ep"],
+      ["On Brewall's map, the southeast Phurzikon marker is next to a placeholder that repops about every 30 seconds. Staying there and killing it on every repop brought up both nameds back to back.","https://www.reddit.com/r/EQLegends/comments/1yh7wjy/bard_epic_advice/"],
+      ["Another way: pull the 20-30 mobs around the dirt-path spawn point onto it (about a 90-second respawn, reportedly a 40-50% chance of a named), and make a fresh instance rather than waiting out a long respawn.","https://www.reddit.com/r/EQLegends/comments/1yh7wjy/bard_epic_advice/"],
+      ["Nezekezena has also turned up in the southeast corner, not just the northwest. A ranger with high Track makes finding them much easier.","https://www.reddit.com/r/EQLegends/comments/1yh7wjy/bard_epic_advice/"],
     ],
     "chromodrac-gut": [
       ["Spawn points are +1630, -3900 and +550, -4090. Park a character at each; a bard's Song of Highsun sends roaming placeholders back to their spawn.","ep"],
@@ -47,6 +50,7 @@ window.EQ_TIPS = {
     "alluring-horn": [
       ["Most cyclopes on Seafury Island are his placeholders.","ep"],
       ["He's usually near 1000, -6000 and casts drain mana often.","wiki"],
+      ["Players report the horn and note-to-Forpar steps are required on Legends: you can't skip them as on some other servers.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "note-to-forpar-fizfla": [
       ["Vedico Windwisper is in a hut on the docks, about +1020, +3010.","ep"],
@@ -72,6 +76,7 @@ window.EQ_TIPS = {
     ],
     "red-dragon-scales": [
       ["Zordakalicus Ragefire drops them too. Nortlav (51-55) in The Hole hits hard, lifetaps for about 1500 and harm touches, and resists magic.","wiki"],
+      ["Talendor is also in a 3-dragon raid (Talendor, Severilous and Gorenaire) from the voidling just outside the Veeshan's Peak entrance in Skyfire.","https://www.reddit.com/r/EQLegends/comments/1ygqi3p/new_spell_locations/"],
     ],
     "water-flask-2-small-piece-of-ore": [
       ["Borik Darkanvil sells both in the southeast trader building in the Plane of Knowledge (-375, +500).","ep"],
@@ -82,6 +87,9 @@ window.EQ_TIPS = {
     "singing-short-sword": [
       ["Baldric Slezaf is inside a pyramid near the wizard portal, about +775, +9670.","ep"],
     ],
+    "white-dragon-scales": [
+      ["Gorenaire is also in a 3-dragon raid (Talendor, Severilous and Gorenaire) from the voidling just outside the Veeshan's Peak entrance in Skyfire, so you can get both sets of scales in one run.","https://www.reddit.com/r/EQLegends/comments/1ygqi3p/new_spell_locations/"],
+    ],
   },
   beastlord: {
     "copper-medal-of-war": [
@@ -91,6 +99,7 @@ window.EQ_TIPS = {
     "official-seal-of-the-khati-sha-carved-wooden-che": [
       ["Elder Animist Dumul is around +310, +100. /find Elder Animist Sahdi, who stands right next to him.","ep"],
       ["The Carved Wooden Chest is a 6-slot container: keep it for the six wrapped totems.","ep"],
+      ["Players report that on Legends Elder Animist Dumul is on the island north of Field of Bone; say \"beasts\" to him.","https://www.reddit.com/r/EQLegends/comments/1ygrnoq/gem_of_the_void_skyiron_shard_and_scout_halmia/"],
     ],
     "wrapped-gorilla-totem": [
       ["Scout Vyrak is around +230, +4200.","ep"],
@@ -114,6 +123,7 @@ window.EQ_TIPS = {
     ],
     "black-silk-sack": [
       ["Zone into Timorous Deep from the Butcherblock dock. The Black Silk Sack is a 6-slot container.","ep"],
+      ["Scout Sihmoj is on the two small islands on the southwest side of the zone; the six Images spawn on the islands nearby.","https://www.reddit.com/r/EQLegends/comments/1ygrnoq/gem_of_the_void_skyiron_shard_and_scout_halmia/"],
     ],
     "6-shards-of-broken-glass": [
       ["Handing Sihmoj the seal spawns the six Images on the island to the east. Bring a couple of groups.","ep"],
@@ -129,6 +139,7 @@ window.EQ_TIPS = {
     ],
     "2-gems-of-the-void": [
       ["Xi Xaui and the \"death\"/reaper-model mobs roam all over the zone. Uncommon drop, and you need two. Xin Thall Centien may also drop it (unconfirmed).","ep"],
+      ["A thread reports the gems dropping from ghosts in TT (likely Trakanon's Teeth), possibly from Iksar ghosts in general.","https://www.reddit.com/r/EQLegends/comments/1ygrnoq/gem_of_the_void_skyiron_shard_and_scout_halmia/"],
     ],
     "chunk-of-dense-fungal-padding": [
       ["Uncommon drop.","ep"],
@@ -144,9 +155,13 @@ window.EQ_TIPS = {
     "draz-nurakks-head": [
       ["Scout Halmia is near the Twilight Sea portal zone line; Draz Nurakk (55) spawns around +640, -10. Bring a couple of groups.","ep"],
       ["He's resistant to ordinary melee: use the Jagged Claws of Rending as bane weapons.","ep"],
+      ["Players report that on Legends Scout Halmia stands in the small corner on the far east side of Kaesora.","https://www.reddit.com/r/EQLegends/comments/1ygrnoq/gem_of_the_void_skyiron_shard_and_scout_halmia/"],
     ],
     "sealed-gilded-wooden-chest": [
       ["The wiki's zone checklist also lists a Polished Acrylia Sphere, bought from a vendor in Grimling Forest. EQProgression doesn't mention it.","wiki"],
+    ],
+    "sealed-collection-box": [
+      ["Combine the four items in the box before handing anything in: one player reports the NPC (called Pasqas in the thread) takes loose items and keeps them.","https://www.reddit.com/r/EQLegends/comments/1ygrnoq/gem_of_the_void_skyiron_shard_and_scout_halmia/"],
     ],
   },
   berserker: {
@@ -206,6 +221,9 @@ window.EQ_TIPS = {
     "a-maniacs-garbled-tome": [
       ["You fight three packs of 5 frantic goblins and then 3 Ferocious Goblins on the way. At the final spot, hail him to start the fight.","ep"],
       ["He hits for about 500; a group of level 65s is plenty.","ep"],
+    ],
+    "sealed-note-for-mardic": [
+      ["The December 10, 2026 patch fixed Keras not answering later hails when Berserker isn't your primary class.","https://www.reddit.com/r/EQLegends/comments/1yhbgki/patch_notes_december_10_2026/"],
     ],
   },
   cleric: {
@@ -338,6 +356,7 @@ window.EQ_TIPS = {
     ],
     "jade-reaver": [
       ["Black reavers spawn in several places behind the locked door; rare drop. Bring a lockpicker. It's tradable, so check the Bazaar.","ep"],
+      ["Try the black reaver behind the locked door across the bridge (difficulty 0 instance). With instant repops, one player got the drop on the 3rd or 4th kill.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "enchanted-clay": [
       ["Kinlo is in Kaladim's Everhot Forge. If he's kill-on-sight, invis and do a sneak turn-in from behind.","wiki"],
@@ -352,9 +371,11 @@ window.EQ_TIPS = {
       ["You need the triggered Venril: his remains appear about 20 hours after the regular Venril Sathir dies. Give the remains the globe, then the spirit the Resurrection scroll, and kill what spawns.","ep"],
       ["He drops two stones but they're lore: bring a friend who needs one.","ep"],
       ["The remains are indifferent and just stand there: gather your group as soon as they show on track.","wiki"],
+      ["Players report Legends replaced the Venril Sathir remains event: kill Drusilla, the new Karnor's Castle raid boss (entered from the voidling outside the castle), and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "warmly-glowing-stone": [
       ["Foloal is in the ruins or the city, depending on your server's expansion; track her.","ep"],
+      ["Foloal Stormforest is in the tunnel just after you zone in from the Dreadlands, in the last open area before the Dreadlands zone line.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "clean-lakewater": [
       ["Of the three goblins at the top of the underwater tower, the left and right ones are placeholders (the middle one is for the cleric). Kill tainted aquagoblins until a corrupted shaman spawns; 5-minute respawn, can be a long camp.","ep"],
@@ -525,6 +546,7 @@ window.EQ_TIPS = {
     "torn-pages-of-mastery-earth-fire-water-wind": [
       ["Magicians and goblin magicians drop all four pages, as do the jail/basement named (Ekeros, Linara Parlone, an injured halfling). Very rare: expect a long camp.","ep"],
       ["The wiki says alligators in Cazic-Thule can drop the pages too.","wiki"],
+      ["Players report the alligators under the temple in Cazic-Thule drop pages much faster than camping Najena (one got Earth pages there).","https://www.reddit.com/r/EQLegends/comments/1ygm0qs/mage_epicstuck/"],
     ],
     "words-of-mastery": [
       ["Akksstaff spawns in Najena; keep a Broom and a Shovel from the magicians for the Element of Earth.","ep"],
@@ -550,6 +572,8 @@ window.EQ_TIPS = {
     "torch-of-the-elements": [
       ["Neh'Ashiir is in the last building up on the floating platforms, near Wraith of Jaxion; a lockpicker gets you there faster. 30-90 minute respawn.","ep"],
       ["He's a level 53 cleric/enchanter: bring a solid group.","wiki"],
+      ["Neh'Ashiir only comes from the 5th black reaver placeholder, the one inside the highest hut at the top of the sky bridge; the four lower reavers spawn other ghosts. Ignore guides that send you to hand books to an NPC in Emerald Jungle.","https://www.reddit.com/r/EQLegends/comments/1ygm0qs/mage_epicstuck/"],
+      ["No lockpicker (the doors need 201)? Levitate across the skyway gaps, bind outside the top hut, and pull the reaver outside with your pet.","https://www.reddit.com/r/EQLegends/comments/1ygm0qs/mage_epicstuck/"],
     ],
     "element-of-fire": [
       ["Jennus Lyklobar roams around the big lava lake; bring a tracker. He reportedly spawns about 48 hours after a server restart.","ep"],
@@ -610,6 +634,7 @@ window.EQ_TIPS = {
     ],
     "spell-summon-orb": [
       ["If the Master of Elements isn't up, say \"I want to see the master\" to Kihun Solstin.","ep"],
+      ["The December 10, 2026 patch makes this turn-in check for a free slot in your spell book first: make room before you hand in.","https://www.reddit.com/r/EQLegends/comments/1yhbgki/patch_notes_december_10_2026/"],
     ],
   },
   monk: {
@@ -627,6 +652,7 @@ window.EQ_TIPS = {
     ],
     "robe-of-the-whistling-fists": [
       ["Brother Balatin is on the west side; his placeholder is a skeleton on top of a small wizard spire (5-minute respawn, spawns often). He's KoS: open a trade window fast and feign death, or have someone charm him.","ep"],
+      ["If Balatin won't show up, keep killing the Plaguebone Skeleton placeholder on top of the small pyramid.","https://www.reddit.com/r/EQLegends/comments/1yg6zpz/brother_balatin_not_spawning_in_dreadlands/"],
     ],
     "charred-scale": [
       ["Say \"I challenge eejag\" to any fire sprite; Eejag (55) spawns at the bottom of the lava lake. He resists magic but is soloable at 65, about one group at lower levels.","ep"],
@@ -643,6 +669,7 @@ window.EQ_TIPS = {
     "demon-fangs": [
       ["EQProgression puts this Astral Projection on the central platform (levitate up). The EQL Wiki says on Legends it's on the shore around -1900, -950.","wiki"],
       ["Pull Vorash and Deep to shore or they jump in the water and swim off at low health. Killing Vorash spawns Xenevorash (65, ~32K HP, hits 500, 12-second area stun).","ep"],
+      ["Players confirm he's not on the shore: he's out on a platform on the water, which is where everything spawns after the turn-in.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "immortals": [
       ["Any of the zone's named can drop it (Black Scar, Faerie of Dismay, Guardian of Felia, lava walkers, shadow drakes and more); they're placeholders for each other and respawn in minutes. Uncommon; usually under an hour with a tracker.","ep"],
@@ -782,6 +809,7 @@ window.EQ_TIPS = {
     "tainted-darksteel-breastplate": [
       ["Around -210, -590. Level 55, no placeholder.","https://www.eqprogression.com/paladin-1-0-epic-quest/fiery-defender/"],
       ["It spawns at random from the corpse of a scorn banshee, so keep killing banshees.","wiki"],
+      ["One player cleared banshees in two instances with no spawn, then found the Thought Destroyer walking one of the main paths in the public zone.","https://www.reddit.com/r/EQLegends/comments/1yh1xt8/community_tool_list_changes_to_cabillis_class/"],
     ],
     "cold-plate-of-beef-and-bread": [
       ["Nella spawns in the temple area by the small pool across from the cleric guild door (+675, +115).","wiki"],
@@ -863,6 +891,7 @@ window.EQ_TIPS = {
     ],
     "jade-reaver": [
       ["Black reavers spawn in several places behind the locked door; rare drop. Bring a lockpicker. It's tradable, so check the Bazaar.","ep"],
+      ["Try the black reaver behind the locked door across the bridge (difficulty 0 instance). With instant repops, one player got the drop on the 3rd or 4th kill.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "enchanted-clay": [
       ["Kinlo is in Kaladim's Everhot Forge. If he's kill-on-sight, invis and do a sneak turn-in from behind.","wiki"],
@@ -877,9 +906,11 @@ window.EQ_TIPS = {
       ["You need the triggered Venril: his remains appear about 20 hours after the regular Venril Sathir dies. Give the remains the globe, then the spirit the Resurrection scroll, and kill what spawns.","ep"],
       ["He drops two stones but they're lore: bring a friend who needs one.","ep"],
       ["The remains are indifferent and just stand there: gather your group as soon as they show on track.","wiki"],
+      ["Players report Legends replaced the Venril Sathir remains event: kill Drusilla, the new Karnor's Castle raid boss (entered from the voidling outside the castle), and she drops the stone.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "warmly-glowing-stone": [
       ["Foloal is in the ruins or the city, depending on your server's expansion; track her.","ep"],
+      ["Foloal Stormforest is in the tunnel just after you zone in from the Dreadlands, in the last open area before the Dreadlands zone line.","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "soulbound-hammer": [
       ["Jaeil the Wretched is in the tunnels; sneak behind him for the hand-in. EQProgression found Jaeil the Insane easy and one-groupable.","ep"],
@@ -887,6 +918,7 @@ window.EQ_TIPS = {
     ],
     "swirling-sphere-of-color": [
       ["Kill a soul carrier on Island 4 to spawn an essence carrier, then kill that to spawn an essence tamer. The tamer seems to always drop the sphere.","ep"],
+      ["A player says it still drops from the brown pegasus mobs on Island 4 (Beast Island).","https://www.reddit.com/r/EQLegends/comments/1ygwp0z/ranger_epic/"],
     ],
     "dwarven-smiths-hammer": [
       ["Mairee Silentone is in the jewelry shop by the Erudin bank. Give her the Soulbound Hammer by itself first.","wiki"],
@@ -941,6 +973,7 @@ window.EQ_TIPS = {
     "generals-pouch": [
       ["The dark elves at the cabin ruins (around +800, +2400) only spawn at night. Sneak (not hide or invis) to hand in the box.","wiki"],
       ["The General hits for 500+, has about 32k HP, high magic resist, and everything in the cabin assists. Split him off with a puller, or clear most of the camp first (keep one dark elf up for the hand-in). Pre-65, 2-4 groups is safer.","ep"],
+      ["One player did it in daytime, when only the War Priestess is up: hide or sneak behind her, drop hide and hand in. She and the General both fight you; burn the General down and Escape away from her.","https://www.reddit.com/r/EQLegends/comments/1yge372/ragebringer_has_been_broughten/"],
     ],
     "robe-of-the-kedge": [
       ["Phinigel Autropos is on a 12-hour respawn and can also be done in a DZ. Uncommon drop.","ep"],
@@ -1051,6 +1084,8 @@ window.EQ_TIPS = {
     "lhrancs-token": [
       ["Lhranc is around 0, +90, past the wall around the castle moat. His human form hits hard, procs a 500-point lifetap and runs at low HP: treat it as a raid. 13-hour respawn.","ep"],
       ["Make sure you con indifferent before the hand-in (have someone cast Invis vs Undead on you).","wiki"],
+      ["A player puts his spawn at about 3253, 2206, -57, with a long respawn.","https://www.reddit.com/r/EQLegends/comments/1ygd4uh/sk_epic/"],
+      ["He hits far harder than anything earlier in the quest (an unresistable Soul Hunter proc). Failing in a solo instance can cost you the items you turned in, so bring help, or use Mage Hunter stance if you solo.","https://www.reddit.com/r/EQLegends/comments/1ygd4uh/sk_epic/"],
     ],
     "innoruuks-curse": [
       ["Marl Kastane spawns just outside Lhranc's room when Lhranc dies. Don't miss him.","wiki"],
@@ -1109,6 +1144,7 @@ window.EQ_TIPS = {
     ],
     "nehashiirs-diary": [
       ["Kill the black reaver inside the hut on the last floating island (lockpick needed; levitate to avoid the hole trap). Neh'Ashiir respawns after the ring hand-in. Grab the Key of Torsis from him too: it opens the elevator later.","ep"],
+      ["No lockpicker (the doors need 201)? Levitate across the skyway gaps and pull the reaver out of the top hut with your pet.","https://www.reddit.com/r/EQLegends/comments/1ygm0qs/mage_epicstuck/"],
     ],
     "childs-tear": [
       ["Kill Dread, Fright or Terror to spawn a level 1 iksar broodling. Reportedly only in the open world, not instances.","ep"],
@@ -1129,9 +1165,11 @@ window.EQ_TIPS = {
     ],
     "green-dragon-scales": [
       ["Tradable: check the Bazaar.","ep"],
+      ["Severilous is also in a 3-dragon raid (Talendor, Severilous and Gorenaire) from the voidling just outside the Veeshan's Peak entrance in Skyfire, so you can get both sets of scales in one run.","https://www.reddit.com/r/EQLegends/comments/1ygqi3p/new_spell_locations/"],
     ],
     "red-dragon-scales": [
       ["Tradable: check the Bazaar.","ep"],
+      ["Talendor is also in a 3-dragon raid (Talendor, Severilous and Gorenaire) from the voidling just outside the Veeshan's Peak entrance in Skyfire.","https://www.reddit.com/r/EQLegends/comments/1ygqi3p/new_spell_locations/"],
     ],
     "hand-of-the-maestro": [
       ["The Maestro has always dropped it on the first kill for EQProgression; reported 12-hour respawn. He can also be spawned through an Agent of Change.","ep"],
@@ -1171,6 +1209,8 @@ window.EQ_TIPS = {
     ],
     "ancient-blade": [
       ["2-hour respawn, guaranteed drop. You need a lockpicker to open the door to the royals area.","ep"],
+      ["On Legends the Queen is in a Chardok raid instance that players call overtuned even on the lowest difficulty (about 120 trash mobs, plus wizard casters). Magic resist helps, and an Enchanter with area mez, memory blur and invis can get you past the trash.","https://www.reddit.com/r/EQLegends/comments/1yhv9fm/chardok_struggling_anyone_else/"],
+      ["Once the Queen is dead and the blade is looted you can leave the instance; there's no need to clear the rest.","https://www.reddit.com/r/EQLegends/comments/1yh7mur/chardokqueen_difficulty/"],
     ],
     "jagged-blade-of-war": [
       ["Combine the Jagged Blade alone in the Red Scabbard to split it into two 1-handers, and combine those to get the 2-hander back.","ep"],
@@ -1202,6 +1242,7 @@ window.EQ_TIPS = {
     ],
     "green-oil": [
       ["The broken golem respawns 8 hours after being killed (4-12 hours after a reset). Fire spells and melee land best on the enraged golem.","ep"],
+      ["The December 10, 2026 patch fixed the broken golem sometimes not spawning.","https://www.reddit.com/r/EQLegends/comments/1yhbgki/patch_notes_december_10_2026/"],
     ],
     "blue-crystal-staff": [
       ["Uncommon drop, 12-hour respawn. Can be done any time, so farm it early.","ep"],
