@@ -45,7 +45,8 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 - Each class entry has these fields:
   - `ep`: its EQProgression guide URL. Paladin also has `ep2`, the four part guides.
   - `u`: its eqlwiki page slug, shown as a smaller secondary link.
-  - `diff`: a list of plain-language notes wherever eqlwiki disagrees with EQProgression. Always record a discrepancy here rather than silently picking one source.
+  - `diff`: a list of plain-language notes wherever eqlwiki disagrees with EQProgression about the quest itself (steps, routes, items). Never silently pick one source.
+  - A disagreement about a single step's details (a location, a drop source, a spawn, whether it's optional) goes in that step's tips in `tips.js` instead, one tip per source, not in `diff`. Travis's choice: keep the `diff` box short.
   - `k`, `n`, `w`, `st`, `fin`, `note`, `s`: key, name, weapon, start, finish, note, and sections. Each section is `[sectionName, [[item, source, zone], ...]]`.
 - Ignore eqlwiki "Out of Era" banners. The pages just haven't been updated for Rulers of Kunark.
 - Zone names must match a zone in `CONT` (or a `ZONE_ALIAS`) so the "Here" tab finds them. Luclin zones (Beastlord) go under **"Luclin (unconfirmed)"** because Legends hasn't placed them yet.
@@ -88,7 +89,12 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 - Keep the Velopack NuGet package on `1.*` to match the `vpk` 1.x CLI.
 - Keep the GitHub Actions on their Node 24 versions (checkout@v7, setup-dotnet@v6, upload-artifact@v7).
 
-## Conventions
+## Session notes
+
+- **Cloud vs local sessions.** Cloud sessions run on Linux, so they can't run the Windows app; they check UI changes in headless Playwright with a stubbed `window.chrome.webview`, and GitHub Actions builds the real app. Use them for data, guide and tips work. Use a local session on Travis's Windows PC to test in the real running app (update checks, log reading, window behavior).
+- **Reaching the guides.** Cloud sessions reach www.eqprogression.com and eqlwiki.com only in the "EQL-Epic-Tracker" cloud environment, which allows those hosts. There, `curl` works but the web-fetch agent may not.
+- **Reddit is blocked** for Claude's web tools everywhere (Reddit refuses them), so don't try to work around it. Reddit tips come from Travis pasting posts into chat; cite the post's URL as the tip's source, and the app shows it as "r/eqlegends".
+
 
 - After changing `data.js` or `app.js`, run the app and check the affected class/zone pages.
 - After changing Core, run the tests.
