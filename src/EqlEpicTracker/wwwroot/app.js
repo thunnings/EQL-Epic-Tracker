@@ -191,29 +191,36 @@ function haveCount(prof, who, names) {
   }
   return total;
 }
-// Upgraded copies (items named "X +N"). They count for a step like any other copy, but we keep track of them so a
-// step can say "the copy you have is +N" in case you'd rather hand in a base one. heldPlus comes from the inventory
-// file; loot lines carry their level as the third number.
-const heldPlus = {};  // charLower -> { normName: { count, max } }
-function plusCopies(prof, who, names) {
-  const key = String(who).toLowerCase(), inv = held[key], since = inv ? (S.invSeen[key] || 0) : 0, hp = heldPlus[key] || {};
-  let count = 0, max = 0;
+// Copies and upgrade levels. Items can be upgraded ("X +4"), and you can hold several copies at different levels
+// (a +2 in one bag and a +9 in another). They all count toward a step, but we keep every copy's level so the step can
+// say "2 copies (+9, +2)": handy when a hand-in needs an un-upgraded one. heldCopies comes from the inventory file;
+// loot lines carry their level as the third number (only looked at once there's an inventory file to measure from).
+const heldCopies = {};  // charLower -> { normName: [{ lv, count }, ...] }
+function addCopy(list, lv, count) { const e = list.find(c => c.lv === lv); if (e) e.count += count; else list.push({ lv, count }); }
+function copiesFor(prof, who, names) {
+  const key = String(who).toLowerCase(), inv = held[key], out = [];
+  if (!inv) return out;
+  const since = S.invSeen[key] || 0, hc = heldCopies[key] || {};
   for (const n of names) {
-    if (inv && hp[n]) { count += hp[n].count; max = Math.max(max, hp[n].max); }
-    for (const e of ((prof.loot || {})[n] || [])) if (e[0] > since && e[2] > 0) { count += e[1]; max = Math.max(max, e[2]); }
+    for (const c of (hc[n] || [])) addCopy(out, c.lv, c.count);
+    for (const e of ((prof.loot || {})[n] || [])) if (e[0] > since) addCopy(out, e[2] || 0, e[1]);
   }
-  return { count, max };
+  return out;
 }
-// The highest +N among the copies you have, when upgraded copies are all that cover this step (0 = a base copy does).
-function upgradeLevel(prof, who, x) {
-  let lvl = 0;
-  for (const r of (x.reqs || [])) {
-    const pc = plusCopies(prof, who, r.names);
-    if (pc.count > 0 && haveCount(prof, who, r.names) - pc.count < r.qty) lvl = Math.max(lvl, pc.max);
-  }
-  return lvl;
+// What you hold for a step when it's worth a note: any upgraded copy, or more copies than the step needs.
+// Returns { total, max, label } (label like "+9, +2" or "2× base") or null.
+function copyInfo(prof, who, x) {
+  const all = []; let need = 0;
+  for (const r of (x.reqs || [])) { for (const c of copiesFor(prof, who, r.names)) addCopy(all, c.lv, c.count); need += r.qty; }
+  all.sort((a, b) => b.lv - a.lv);
+  const total = all.reduce((a, c) => a + c.count, 0), max = all.length ? all[0].lv : 0;
+  if (!total || (max === 0 && total <= need)) return null;
+  return { total, max, label: all.map(c => (c.count > 1 ? c.count + '× ' : '') + (c.lv ? '+' + c.lv : 'base')).join(', ') };
 }
-const upgradeNote = ups => ups.length ? ' Upgraded copy: ' + ups.join(', ') + ' is stronger than the base item. If you need an un-upgraded one for a hand-in, you may want another.' : '';
+const copyText = ci => ci.total === 1 ? '+' + ci.max + ' copy' : ci.total + ' copies (' + ci.label + ')';
+// "Amygdalan Tendril: 2 copies (+9, +2)" for each of these steps that has something to note.
+const copyList = (prof, who, xs) => xs.map(x => { const ci = copyInfo(prof, who, x); return ci ? x.t + ': ' + copyText(ci) : ''; }).filter(Boolean);
+const copyNote = list => list.length ? ' Copies: ' + list.join('; ') + '.' + (list.some(s => /\+\d/.test(s)) ? ' Upgraded copies are stronger than the base item: if you need an un-upgraded one for a hand-in, you may want another.' : '') : '';
 // Progress on a step: each part's count, whether all are met, and whether it's worth showing counts.
 function stepState(prof, who, x) {
   const reqs = x.reqs || [];
@@ -244,14 +251,14 @@ function earlierSteps(x) {
 // them while the tracker wasn't watching, handed items in (so they're no longer in your bags), or skipped
 // them some other way. That's done once per step (prof.pre), so an earlier step you untick stays unticked.
 function checkHits(prof, who, h, how) {
-  const ids = [], partial = [], pre = [], ups = [];
+  const ids = [], partial = [], pre = [];
   prof.pre = prof.pre || {};
   for (const hit of h) {
     const x = stepById(prof, hit.id); if (!x) continue;
     const st = stepState(prof, who, x);
     if (st.met) {
       if (prof.auto[x.id] === 'trade') prof.auto[x.id] = how; // a guess from a hand-in, now seen for real
-      if (mark(prof, x.id, how)) { ids.push(x.id); const lv = upgradeLevel(prof, who, x); if (lv) ups.push(x.t + ' +' + lv); }
+      if (mark(prof, x.id, how)) ids.push(x.id);
       if (prof.done[x.id] && !prof.pre[x.id]) {
         prof.pre[x.id] = 1;
         for (const pid of earlierSteps(x)) if (mark(prof, pid, 'pre')) pre.push(pid);
@@ -259,7 +266,7 @@ function checkHits(prof, who, h, how) {
     }
     else if (!prof.done[x.id]) partial.push(x.c.n + ': ' + x.t + ' (' + st.parts.map(q => (st.parts.length > 1 ? q.label + ' ' : '') + q.have + '/' + q.qty).join(', ') + ')');
   }
-  return [ids, partial, pre, ups];
+  return [ids, partial, pre];
 }
 const earlierNote = pre => pre.length ? ' · and ' + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '';
 function onLoot(ev, scan) {
@@ -280,12 +287,14 @@ function onLoot(ev, scan) {
   }
   addLoot(prof, n, cnt, ts, ev.plus);
   for (const x of h) if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
-  const [ids, partial, pre, ups] = checkHits(prof, who, h, 'loot');
+  const [ids, partial, pre] = checkHits(prof, who, h, 'loot');
   const verb = ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ';
   const what = verb + (cnt > 1 ? cnt + ' ' : '') + ev.item + (ev.plus > 0 ? ' +' + ev.plus : '');
-  const lvNote = ev.plus > 0 ? upgradeNote([ev.item + ' +' + ev.plus]) : '';
+  // Copies you now hold of these steps' items (several at different levels, or an upgraded one). Without an
+  // inventory file to measure from, at least say when this loot is an upgraded copy.
+  const lvNote = copyNote(copyList(prof, who, h.map(x => stepById(prof, x.id)).filter(Boolean))) || (ev.plus > 0 ? copyNote([ev.item + ': +' + ev.plus + ' copy']) : '');
   if (ids.length || pre.length) {
-    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : '') + '.' + upgradeNote(ups), { prof: who, ids: ids.concat(pre) });
+    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : '') + '.' + lvNote, { prof: who, ids: ids.concat(pre) });
     toast('Epic item: ' + ev.item + (ev.plus > 0 ? ' +' + ev.plus + ' (upgraded copy)' : '') + ' ✓');
   } else if (partial.length) {
     addAct('loot', what, 'Still collecting: ' + partial.join(' · ') + '.' + lvNote, null);
@@ -296,14 +305,14 @@ function onInventory(ev) {
   const prof = profileFor(ev.char);
   const who = profileKey(ev.char);
   const counts = {};
-  const upg = {};
+  const copies = {};
   for (const i of ev.items) {
-    const n = norm(i.name), c = Math.max(1, i.count || 1), lv = plusOf(i.name);
+    const n = norm(i.name), c = Math.max(1, i.count || 1);
     counts[n] = (counts[n] || 0) + c;
-    if (lv > 0) { const o = upg[n] = upg[n] || { count: 0, max: 0 }; o.count += c; o.max = Math.max(o.max, lv); }
+    addCopy(copies[n] = copies[n] || [], plusOf(i.name), c);
   }
   held[ev.char.toLowerCase()] = counts;
-  heldPlus[ev.char.toLowerCase()] = upg;
+  heldCopies[ev.char.toLowerCase()] = copies;
   const seenKey = ev.char.toLowerCase();
   const fresh = S.invSeen[seenKey] !== ev.mtime;
   S.invSeen[seenKey] = ev.mtime;
@@ -321,9 +330,10 @@ function onInventory(ev) {
   if (!S.opts.autoInv) return;
   const hitMap = new Map();
   for (const n in counts) for (const x of hits(prof, n)) hitMap.set(x.id, x);
-  const [ids, partial, pre, ups] = checkHits(prof, who, [...hitMap.values()], 'inv');
+  const [ids, partial, pre] = checkHits(prof, who, [...hitMap.values()], 'inv');
   const found = hitMap.size, all = ids.concat(pre);
-  if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : '') + (ups.length ? '.' + upgradeNote(ups) : ''), all.length ? { prof: who, ids: all } : null);
+  const copyTxt = copyNote(copyList(prof, who, [...hitMap.values()].map(x => stepById(prof, x.id)).filter(Boolean)));
+  if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : '') + (copyTxt ? '.' + copyTxt : ''), all.length ? { prof: who, ids: all } : null);
   if (all.length) toast(who + "'s inventory: " + all.length + ' epic step' + (all.length === 1 ? '' : 's') + ' checked off');
 }
 // ---------- hand-ins ----------
@@ -450,8 +460,8 @@ function waitingOn(x, p) {
 function stepRow(x, mode, opts) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
-  const upLv = x.reqs && x.reqs.length ? upgradeLevel(p, S.active, x) : 0;
-  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : p.auto[x.id] === 'trade' ? '<span class="tag" title="Guessed from handing items to the NPC. Run /outputfile inventory in game to confirm.">from turn-in</span>' : '') + (upLv ? `<span class="tag plus" title="The copy you have is upgraded to +${upLv}, stronger than the base item. If you need an un-upgraded one, you'll want another.">+${upLv} copy</span>` : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const cp = x.reqs && x.reqs.length ? copyInfo(p, S.active, x) : null;
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : p.auto[x.id] === 'trade' ? '<span class="tag" title="Guessed from handing items to the NPC. Run /outputfile inventory in game to confirm.">from turn-in</span>' : '') + (cp ? `<span class="tag${cp.max > 0 ? ' plus' : ''}" title="${esc(cp.total === 1 ? 'The copy you have is upgraded to +' + cp.max + ', stronger than the base item. If you need an un-upgraded one, you will want another.' : 'You hold ' + cp.total + ' copies: ' + cp.label + '.' + (cp.max > 0 ? ' Upgraded copies are stronger than the base item.' : ''))}">${esc(copyText(cp))}</span>` : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
   // Say where the NPC / drop is in the text itself. By zone and Here already sit under a zone heading.
   const zoneNote = (mode === 'class' || mode === 'route') && x.z && x.z !== 'Crafted / Vendor' ? ' · in ' + esc(x.z) : '';
@@ -546,6 +556,13 @@ function diffBox(c) {
   if (!c.diff || !c.diff.length) return '';
   return `<details class="diff" open><summary>Where EQProgression and the EQL Wiki differ (${c.diff.length})</summary><ul>${c.diff.map(d => `<li>${esc(d)}</li>`).join('')}</ul><p class="hint" style="margin:4px 0 0">The checklist below follows EQProgression.</p></details>`;
 }
+// A section of a class's checklist ("Page 24 Top") folds itself away once every step in it is done. Folded or not,
+// the player can flip it; secOpen remembers what they chose (keyed class|section) so a redraw doesn't undo it.
+const secOpen = {};
+document.addEventListener('click', e => {
+  const s = e.target.closest && e.target.closest('details.sec > summary'); if (!s) return;
+  const d = s.parentElement; secOpen[d.dataset.sec] = !d.open; // the click is about to toggle it
+});
 function renderDetail() {
   const c = BY[sel]; if (!c) { $('detail').innerHTML = ''; return; }
   const all = steps(c), secs = [];
@@ -555,7 +572,7 @@ function renderDetail() {
   <div class="meta"><div><span>Starts with</span>${esc(c.st)}</div><div><span>Final turn-in</span>${esc(c.fin)}</div><div><span>Progress (${esc(S.active)})</span>${prog(c)[0]} of ${all.length} steps</div></div>
   ${c.note ? `<p class="wnote">${esc(c.note)}</p>` : ''}
   ${diffBox(c)}
-  ${secs.map(g => { const d = g[1].filter(x => p.done[x.id]).length; return `<div class="sec"><h3>${esc(g[0])}<em>${d}/${g[1].length}</em></h3>${g[1].map(x => stepRow(x, 'class')).join('')}</div>`; }).join('')}
+  ${secs.map(g => { const d = g[1].filter(x => p.done[x.id]).length, full = d === g[1].length, key = c.k + '|' + g[0], open = key in secOpen ? secOpen[key] : !full; return `<details class="sec${full ? ' alldone' : ''}" data-sec="${esc(key)}"${open ? ' open' : ''}><summary><h3><span class="nm">${esc(g[0])}</span><em>${full ? '✓ ' : ''}${d}/${g[1].length}</em></h3></summary>${g[1].map(x => stepRow(x, 'class')).join('')}</details>`; }).join('')}
   <span class="lbl">Add a step (for Rulers of Kunark changes you find)</span>
   <form class="add" id="addF"><input type="text" id="aT" placeholder="Item name, exactly as in game" required><input type="text" id="aS" placeholder="NPC / mob / how"><select class="f" id="aZ">${Object.keys(CONT).map(cn => `<optgroup label="${cn}">${CONT[cn].map(z => `<option${z === cur.mapped ? ' selected' : ''}>${esc(z)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri">Add step</button></form>
   <label class="lbl" for="nt">Notes for ${esc(c.n)}</label><textarea id="nt" placeholder="Camp times, who has which drop, changes you've noticed…">${esc(p.notes[c.k] || '')}</textarea>

@@ -82,6 +82,12 @@ main{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:18px 18px 50px}
 .diff ul{margin:8px 0 0;padding-left:18px}.diff li{margin:4px 0}
 @media(max-width:640px){.guides{align-items:flex-start}}
 .sec{margin-top:18px}
+.sec>summary{cursor:pointer;list-style:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary .nm::before{content:"\25B8  ";color:var(--mute)}
+.sec[open]>summary .nm::before{content:"\25BE  "}
+.sec.alldone>summary h3{color:var(--mute)}
+.sec>summary:hover h3{border-bottom-color:var(--jade)}
 .sec h3{font-size:15px;color:var(--jade);border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:2px;display:flex;justify-content:space-between;gap:10px}
 .sec h3 em,.zone h3 em{font:600 12px "Source Sans 3",sans-serif;color:var(--mute);font-style:normal;white-space:nowrap}
 .step{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:3px 0;border-bottom:1px dashed var(--line)}
