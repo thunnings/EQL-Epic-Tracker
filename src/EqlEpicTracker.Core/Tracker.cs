@@ -102,6 +102,10 @@ public sealed class Tracker
     object LootEvent(LogLine l, bool history) =>
         new { type = "loot", item = l.Item, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = Status.Char, history, line = l.Line };
 
+    // A line from handing items to an NPC: "offer" (one item put in the window), "trade" (completed) or "tradecancel".
+    static object TradeEvent(LogLine l, string who, bool history) =>
+        new { type = l.Type, item = l.Item, count = l.Count, npc = l.From, ts = l.Ts, @char = who, history, line = l.Line };
+
     void SwitchTo(FileInfo log)
     {
         _file = log.FullName; _offset = log.Length; _rest = "";
@@ -163,7 +167,8 @@ public sealed class Tracker
             var l = LogParser.ParseLine(lines[i]);
             if (l == null) continue;
             if (l.Type == "zone") { Status.Zone = l.Zone; Status.ZoneRaw = l.Raw; zoneChanged = true; Emit(ZoneEvent(l, false)); }
-            else Emit(LootEvent(l, false));
+            else if (l.Type == "loot") Emit(LootEvent(l, false));
+            else Emit(TradeEvent(l, Status.Char, false));
         }
         Flush();
         if (zoneChanged) StatusChanged?.Invoke();
@@ -235,9 +240,11 @@ public sealed class Tracker
                 var l = LogParser.ParseLine(line);
                 if (l?.Type == "loot")
                     found.Add(new { type = "loot", item = l.Item, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = who, history = true, line = l.Line });
+                else if (l != null && l.Type != "zone")
+                    found.Add(TradeEvent(l, who, true));
             }
         });
-        Log.Info($"Scanned {count} lines, {found.Count} loot lines");
+        Log.Info($"Scanned {count} lines, {found.Count} loot and hand-in lines");
         return (true, "", count, found);
     }
 }

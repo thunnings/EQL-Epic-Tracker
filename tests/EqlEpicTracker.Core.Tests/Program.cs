@@ -37,6 +37,18 @@ Check("money ignored", LogParser.ParseLine(L("You receive 3 platinum, 2 gold fro
 Check("money ignored 2", LogParser.ParseLine(L("You receive 12 platinum from Kargek.")) == null);
 Check("garbage ignored", LogParser.ParseLine("garbage") == null);
 Check("chat ignored", LogParser.ParseLine(L("Kaelar says, 'You have entered my heart.'")) == null);
+// handing items to an NPC (lines copied from a real EQL log)
+var o1 = LogParser.ParseLine(L("You offered 1 Red Wurm Gut to Kelkim Menkia."));
+Eq("offer type", o1?.Type, "offer"); Eq("offer item", o1?.Item, "Red Wurm Gut"); Eq("offer count", o1?.Count, 1); Eq("offer npc", o1?.From, "Kelkim Menkia");
+var o2 = LogParser.ParseLine(L("You offered 4 Pearlescent Fragment to Zordak Ragefire."));
+Eq("offer count 4", o2?.Count, 4); Eq("offer item 4", o2?.Item, "Pearlescent Fragment");
+var o3 = LogParser.ParseLine(L("You offered 1 Note to Baenar to Baenar Swiftsong."));
+Eq("offer item with 'to' in the name", o3?.Item, "Note to Baenar"); Eq("offer npc after 'to' item", o3?.From, "Baenar Swiftsong");
+Check("offered coin ignored", LogParser.ParseLine(L("You offered 100 platinum to Kargek Redblade.")) == null);
+var td = LogParser.ParseLine(L("You complete the trade with Kelkim Menkia."));
+Eq("trade type", td?.Type, "trade"); Eq("trade npc", td?.From, "Kelkim Menkia");
+Eq("trade cancelled", LogParser.ParseLine(L("You have cancelled the trade."))?.Type, "tradecancel");
+Check("npc speech ignored", LogParser.ParseLine(L("Kelkim Menkia snatches the gut strings from your hand.  'You offered 1 gut to me.'")) == null);
 
 // ---------- file names ----------
 Eq("log name char", LogParser.LogFileInfo("eqlog_Kaelar_legends.txt")?.Char, "Kaelar");
@@ -94,6 +106,15 @@ Eq("inventory unchanged not re-sent", events.Count, 0);
 var scan = await tr.ScanHistoryAsync();
 Check("scan ok", scan.Ok);
 Eq("scan loot lines", scan.Loot.Count, 3);
+// a hand-in in the live log becomes offer / trade events
+events.Clear();
+File.AppendAllText(logFile, L("You offered 1 Onyx Drake Gut to Kelkim Menkia.") + "\r\n" + L("You have cancelled the trade.") + "\r\n" + L("You offered 1 Chromodrac Gut to Kelkim Menkia.") + "\r\n" + L("You complete the trade with Kelkim Menkia.") + "\r\n");
+tr.PollLog();
+Check("live offer", events.Any(e => e.Contains("\"type\":\"offer\"") && e.Contains("\"item\":\"Onyx Drake Gut\"") && e.Contains("\"npc\":\"Kelkim Menkia\"") && e.Contains("\"char\":\"Kaelar\"")), string.Join("\n", events));
+Check("live cancel", events.Any(e => e.Contains("\"type\":\"tradecancel\"")), string.Join("\n", events));
+Check("live trade", events.Any(e => e.Contains("\"type\":\"trade\"") && e.Contains("\"npc\":\"Kelkim Menkia\"")), string.Join("\n", events));
+var scan2 = await tr.ScanHistoryAsync();
+Check("scan includes hand-ins", scan2.Loot.Count == 7 && scan2.Loot.Select(e => JsonSerializer.Serialize(e)).Any(e => e.Contains("\"type\":\"trade\"") && e.Contains("\"history\":true")), scan2.Loot.Count.ToString());
 // switching characters: a newer log for another character takes over
 var alt = Path.Combine(logs, "eqlog_Altie_legends.txt");
 File.WriteAllText(alt, L("You have entered The Overthere.") + "\r\n");

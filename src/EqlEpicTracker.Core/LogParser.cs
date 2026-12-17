@@ -6,13 +6,13 @@ namespace EqlEpicTracker.Core;
 /// <summary>One useful line from an EverQuest Legends log.</summary>
 public sealed record LogLine
 {
-    public string Type { get; init; } = "";      // "zone" or "loot"
+    public string Type { get; init; } = "";      // "zone", "loot", or a hand-in line: "offer", "trade" (completed), "tradecancel"
     public long Ts { get; init; }                 // unix ms, local time of the log line
     public string Raw { get; init; } = "";        // zone: full name incl. instance suffix
     public string Zone { get; init; } = "";       // zone: cleaned name
     public string Item { get; init; } = "";       // loot: item name without article
     public int Count { get; init; } = 1;
-    public string From { get; init; } = "";
+    public string From { get; init; } = "";       // loot: where it came from; offer / trade: the NPC
     public string Via { get; init; } = "";        // loot | given | forage | crafted
     public string Line { get; init; } = "";
 }
@@ -32,6 +32,11 @@ public static class LogParser
     static readonly Regex Forage = new(@"^You have scrounged up (?:(\d+) )?(.+?)\.?$", O);
     static readonly Regex Receive = new(@"^You receive (?:(\d+) )?(.+?)(?: from (.+?))?\.$", O);
     static readonly Regex Crafted = new(@"^You have fashioned the items together to create (.+?)[.!]$", O);
+    // Handing items to an NPC. The log says what you put in the trade window and when it completed, but NOT
+    // what the NPC gave back, so the app infers that. Item names are greedy so "Note to Baenar" survives.
+    static readonly Regex Offered = new(@"^You offered (?:(\d+) )?(.+) to (.+?)\.$", O);
+    static readonly Regex TradeDone = new(@"^You complete the trade with (.+?)\.$", O);
+    static readonly Regex TradeCancel = new(@"^You have cancelled the trade\.?$", O);
     static readonly Regex ZoneSuffix1 = new(@"\s+-\s+(Solo|Group|Raid)\b.*$", O | RegexOptions.IgnoreCase);
     static readonly Regex ZoneSuffix2 = new(@"\s+\d+\s*\([^)]*\)\s*$", O);
     static readonly Regex ZoneSuffix3 = new(@"\s*\([^)]*\)\s*$", O);
@@ -73,6 +78,16 @@ public static class LogParser
             if (AreaMsg.IsMatch(raw)) return null; // "an area where levitation effects do not function"
             return new LogLine { Type = "zone", Raw = raw, Zone = CleanZone(raw), Ts = ts, Line = body };
         }
+        if ((m = Offered.Match(body)).Success)
+        {
+            var what = Article.Replace(m.Groups[2].Value.Trim(), "").Trim();
+            if (what.Length == 0 || Coin.IsMatch(what)) return null; // coin in the trade window
+            int n = 1;
+            if (m.Groups[1].Success) int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
+            return new LogLine { Type = "offer", Item = what, Count = n < 1 ? 1 : n, From = m.Groups[3].Value.Trim(), Ts = ts, Line = body };
+        }
+        if ((m = TradeDone.Match(body)).Success) return new LogLine { Type = "trade", From = m.Groups[1].Value.Trim(), Ts = ts, Line = body };
+        if (TradeCancel.IsMatch(body)) return new LogLine { Type = "tradecancel", Ts = ts, Line = body };
         if ((m = LootClassic.Match(body)).Success) return Loot(body, ts, "loot", m.Groups[1], m.Groups[2].Value, m.Groups[3].Value);
         if ((m = LootNew.Match(body)).Success) return Loot(body, ts, "loot", m.Groups[1], m.Groups[2].Value, m.Groups[3].Value);
         if ((m = Given.Match(body)).Success) return Loot(body, ts, "given", m.Groups[1], m.Groups[2].Value, "");

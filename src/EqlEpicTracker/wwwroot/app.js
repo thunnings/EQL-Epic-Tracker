@@ -123,7 +123,7 @@ const STEP_NAME = {}; for (const c of Q) for (const sec of c.s) for (const st of
 
 // ---------- state ----------
 const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {}, loot: {}, pre: {} });
-let S = { v: 2, active: 'Default', profiles: { Default: blankProfile() }, opts: { follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, activity: [], invSeen: {} };
+let S = { v: 2, active: 'Default', profiles: { Default: blankProfile() }, opts: { follow: true, followChar: true, autoLoot: true, autoInv: true, autoTrade: true, hereAll: false, light: false, onTop: false }, activity: [], invSeen: {} };
 let status = {}, cur = { raw: '', zone: '', mapped: null }, sel = null, tab = 'here', unread = 0;
 const held = {};     // charLower -> { normName: count } from the latest inventory file
 const otherLoot = []; // recent loot lines that matched nothing
@@ -225,6 +225,7 @@ function checkHits(prof, who, h, how) {
     const x = stepById(prof, hit.id); if (!x) continue;
     const st = stepState(prof, who, x);
     if (st.met) {
+      if (prof.auto[x.id] === 'trade') prof.auto[x.id] = how; // a guess from a hand-in, now seen for real
       if (mark(prof, x.id, how)) ids.push(x.id);
       if (prof.done[x.id] && !prof.pre[x.id]) {
         prof.pre[x.id] = 1;
@@ -293,6 +294,61 @@ function onInventory(ev) {
   if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : ''), all.length ? { prof: who, ids: all } : null);
   if (all.length) toast(who + "'s inventory: " + all.length + ' epic step' + (all.length === 1 ? '' : 's') + ' checked off');
 }
+// ---------- hand-ins ----------
+// The log shows what you offered an NPC and that the trade completed, but never what the NPC gave back. So when
+// what you handed over is exactly what a step asks for, we guess you now hold that step's item. It's tagged
+// "turn-in" until an inventory file confirms it, and the Activity entry says to run /outputfile inventory.
+const offers = {};                                   // charLower -> items offered since the last finished trade
+const PSEUDO = /faction|spawned|delivered|handed in/i; // earlier steps that aren't items you hand over
+function onOffer(ev) {
+  const key = String(ev.char || S.active).toLowerCase(), list = offers[key] = offers[key] || [];
+  const ts = ev.ts || Date.now();
+  for (let i = list.length - 1; i >= 0; i--) if (ts - list[i].ts > 180000) list.splice(i, 1); // an old, forgotten trade window
+  list.push({ n: norm(ev.item), name: ev.item, count: Math.max(1, ev.count || 1), npc: ev.npc || '', ts });
+}
+function onTradeCancel(ev) { delete offers[String(ev.char || S.active).toLowerCase()]; }
+// Steps that the offered items complete. A step counts when the NPC is named in its text, everything offered is
+// something that step builds on, and every item its text names (or, if it names none, every earlier item step) was offered.
+function inferHandIns(prof, offered, npc) {
+  const npcKey = zn(npc); if (npcKey.length < 4) return [];
+  const countFor = names => offered.reduce((a, o) => a + (names.includes(o.n) ? o.count : 0), 0);
+  const out = [];
+  for (const c of (prof.tracked.length ? Q.filter(q => prof.tracked.includes(q.k)) : Q)) {
+    const d = (window.EQ_DEPS || {})[c.k]; if (!d) continue;
+    for (const x of steps(c, prof)) {
+      if (x.cu || prof.done[x.id] || !zn(x.src).includes(npcKey)) continue;
+      const pre = (d.after[x.id.slice(c.k.length + 1)] || []).filter(k => !d.optional.includes(k)).map(k => stepById(prof, c.k + ':' + k)).filter(p => p && p.reqs && p.reqs.length);
+      if (!pre.length) continue;
+      const known = new Set(pre.flatMap(p => p.names));
+      if (!offered.every(o => known.has(o.n))) continue;
+      const text = zn(x.src), named = pre.filter(p => text.includes(zn(p.t)));
+      const required = named.length ? named : pre.filter(p => !PSEUDO.test(p.t));
+      if (required.length && required.every(p => p.reqs.every(r => countFor(r.names) >= r.qty))) out.push(x);
+    }
+  }
+  return out;
+}
+function onTrade(ev, scan) {
+  const key = String(ev.char || S.active).toLowerCase();
+  const npcKey = zn(ev.npc || '');
+  const offered = (offers[key] || []).filter(o => !o.npc || zn(o.npc) === npcKey);
+  delete offers[key];
+  if (!offered.length || !S.opts.autoTrade) return;
+  const prof = profileFor(ev.char || S.active), who = profileKey(ev.char || S.active);
+  prof.pre = prof.pre || {};
+  const ids = [], pre = [];
+  for (const x of inferHandIns(prof, offered, ev.npc)) {
+    if (!mark(prof, x.id, 'trade')) continue;
+    ids.push(x.id);
+    if (!prof.pre[x.id]) { prof.pre[x.id] = 1; for (const pid of earlierSteps(x)) if (mark(prof, pid, 'pre')) pre.push(pid); }
+  }
+  if (!ids.length) return;
+  const all = ids.concat(pre);
+  if (scan) { scan.ids.push(...all); scan.trades += ids.length; return; }
+  const gave = offered.map(o => (o.count > 1 ? o.count + ' ' : '') + o.name).join(', ');
+  addAct('trade', 'Handed in ' + gave + ' to ' + ev.npc, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : '') + '. Going by the turn-in you should have it now: run /outputfile inventory in game to make sure.', { prof: who, ids: all });
+  toast('Turn-in: ' + stepLabel(ids[0]).replace(/^[^:]+: /, '') + ' ✓ (confirm with /outputfile inventory)');
+}
 function onZone(ev) {
   cur = { raw: ev.raw, zone: ev.zone, mapped: mapZone(ev.zone) };
   S.lastZone = cur;
@@ -316,19 +372,22 @@ let ready = false; const pending = [];
 api.onEvents(batch => { if (!ready) { pending.push(batch); return; } handleBatch(batch); });
 function handleBatch(batch) {
   let scan = null;
-  if (batch.length && batch[0].history && batch[0].type === 'loot') scan = { items: 0, ids: [], hit: new Map(), prof: null, who: '' };
+  if (batch.length && batch[0].history && ['loot', 'offer', 'trade', 'tradecancel'].includes(batch[0].type)) scan = { items: 0, ids: [], hit: new Map(), prof: null, who: '', trades: 0 };
   for (const ev of batch) {
     if (ev.type === 'char') onChar(ev);
     else if (ev.type === 'zone') { if (!ev.history) onZone(ev); }
     else if (ev.type === 'loot') onLoot(ev, scan);
+    else if (ev.type === 'offer') onOffer(ev);
+    else if (ev.type === 'trade') onTrade(ev, scan);
+    else if (ev.type === 'tradecancel') onTradeCancel(ev);
     else if (ev.type === 'inventory') onInventory(ev);
   }
   if (scan && scan.prof) {
     const r = checkHits(scan.prof, scan.who, [...scan.hit.values()], 'loot');
-    scan.ids = r[0].concat(r[2]);
+    scan.ids = scan.ids.concat(r[0], r[2]);
   }
   if (scan) {
-    addAct('scan', 'Scanned the whole log', scan.items + ' epic loot line' + (scan.items === 1 ? '' : 's') + ' found, ' + scan.ids.length + ' step' + (scan.ids.length === 1 ? '' : 's') + ' newly checked off', scan.ids.length ? { prof: S.active, ids: scan.ids } : null);
+    addAct('scan', 'Scanned the whole log', scan.items + ' epic loot line' + (scan.items === 1 ? '' : 's') + ' found, ' + scan.ids.length + ' step' + (scan.ids.length === 1 ? '' : 's') + ' newly checked off' + (scan.trades ? ' (' + scan.trades + ' guessed from items you handed to NPCs: confirm with /outputfile inventory)' : ''), scan.ids.length ? { prof: S.active, ids: scan.ids } : null);
     toast('Log scan done: ' + scan.ids.length + ' steps checked off');
   }
   save(); renderAll();
@@ -359,7 +418,7 @@ function waitingOn(x, p) {
 function stepRow(x, mode, opts) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
-  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : p.auto[x.id] === 'trade' ? '<span class="tag" title="Guessed from handing items to the NPC. Run /outputfile inventory in game to confirm.">from turn-in</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
   // Say where the NPC / drop is in the text itself. By zone and Here already sit under a zone heading.
   const zoneNote = (mode === 'class' || mode === 'route') && x.z && x.z !== 'Crafted / Vendor' ? ' · in ' + esc(x.z) : '';
@@ -632,6 +691,7 @@ function renderSettings() {
   <label class="chk"><input type="checkbox" data-opt="followChar" ${o.followChar ? 'checked' : ''}> Switch character when I log in on another one</label>
   <label class="chk"><input type="checkbox" data-opt="autoLoot" ${o.autoLoot ? 'checked' : ''}> Check off steps when I loot, forage or am given an epic item</label>
   <label class="chk"><input type="checkbox" data-opt="autoInv" ${o.autoInv ? 'checked' : ''}> Check off steps for epic items in my inventory files</label>
+  <label class="chk"><input type="checkbox" data-opt="autoTrade" ${o.autoTrade ? 'checked' : ''}> Check off steps when I hand items to an NPC (a good guess: confirm with an inventory file)</label>
   <label class="chk"><input type="checkbox" data-opt="onTop" ${o.onTop ? 'checked' : ''}> Keep this window on top of the game</label>
   <label class="chk"><input type="checkbox" data-opt="light" ${o.light ? 'checked' : ''}> Light theme</label>
   <p class="hint">Auto-checking only touches the classes you've starred for that character (or every class if none are starred). If you untick something the tracker ticked, it won't tick it again from the same inventory.</p></div>
@@ -788,7 +848,7 @@ function migrateIds() {
 // ---------- start ----------
 (async () => {
   const saved = await api.loadState();
-  if (saved && saved.profiles) { S = Object.assign(S, saved); S.opts = Object.assign({ follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, saved.opts || {}); }
+  if (saved && saved.profiles) { S = Object.assign(S, saved); S.opts = Object.assign({ follow: true, followChar: true, autoLoot: true, autoInv: true, autoTrade: true, hereAll: false, light: false, onTop: false }, saved.opts || {}); }
   for (const k in S.profiles) S.profiles[k] = Object.assign(blankProfile(), S.profiles[k]);
   migrateIds();
   if (!S.profiles[S.active]) S.active = Object.keys(S.profiles)[0];

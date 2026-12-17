@@ -79,6 +79,7 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 
 - Zone: `You have entered X.` Instance suffixes like `Karnor's Castle 2 (Refined)` or `Chardok - Solo 4 (Refined)` are stripped to the base zone.
 - Loot: `--You have looted a X from Y.--`, `You looted N X from …`, `You have been given: X`, `You have scrounged up X` (forage), `You receive X from Y`.
+- Hand-ins: `You offered N X to NPC.` (one per item put in the trade window), `You complete the trade with NPC.` and `You have cancelled the trade.`. The log never says what the NPC gives back, so `app.js` (`onOffer` / `onTrade` / `inferHandIns`) guesses: a step is checked off (`auto = 'trade'`, tag "from turn-in") when the NPC is named in its source text, everything offered is something it builds on (its `deps.js` prerequisites), and every prerequisite its source text names was offered in full. Partial, wrong-NPC and cancelled trades do nothing. An inventory read later turns the tag into "from inventory". That's why step sources must name their items and NPC (see the rule above).
 - Add a test in `tests/` for any new line format.
 
 ## Build and release
