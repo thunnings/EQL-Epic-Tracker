@@ -100,7 +100,7 @@ public sealed class Tracker
         new { type = "zone", raw = l.Raw, zone = l.Zone, ts = l.Ts, history, initial };
 
     object LootEvent(LogLine l, bool history) =>
-        new { type = "loot", item = l.Item, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = Status.Char, history, line = l.Line };
+        new { type = "loot", item = l.Item, plus = l.Plus, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = Status.Char, history, line = l.Line };
 
     // A line from handing items to an NPC: "offer" (one item put in the window), "trade" (completed) or "tradecancel".
     static object TradeEvent(LogLine l, string who, bool history) =>
@@ -239,7 +239,7 @@ public sealed class Tracker
                 count++;
                 var l = LogParser.ParseLine(line);
                 if (l?.Type == "loot")
-                    found.Add(new { type = "loot", item = l.Item, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = who, history = true, line = l.Line });
+                    found.Add(new { type = "loot", item = l.Item, plus = l.Plus, count = l.Count, from = l.From, via = l.Via, ts = l.Ts, @char = who, history = true, line = l.Line });
                 else if (l != null && l.Type != "zone")
                     found.Add(TradeEvent(l, who, true));
             }

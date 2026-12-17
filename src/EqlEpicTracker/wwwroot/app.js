@@ -41,7 +41,9 @@ for (const k in ZONE_ALIAS) ZIDX[zn(k)] = ZONE_ALIAS[k];
 const mapZone = name => (name ? ZIDX[zn(name)] || null : null);
 
 // ---------- item matching ----------
-const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/^(an?|the)\s+/, '').replace(/[^a-z0-9]/g, '');
+// The upgrade suffix ("Slime Blood of Cazic-Thule +4") isn't part of an item's name, so it's dropped for matching.
+const norm = s => String(s).toLowerCase().replace(/[`’]/g, "'").replace(/\s*\+\d+\s*$/, '').replace(/^(an?|the)\s+/, '').replace(/[^a-z0-9]/g, '');
+const plusOf = s => { const m = /\s*\+(\d+)\s*$/.exec(String(s)); return m ? +m[1] : 0; };
 const ITEM_ALIAS = {
   'Gnome Sprocket': ['Gnome Sprocket', 'Golem Sprocket'],
   'Torn Page pg 2': ['Torn Page of Magi\'kot pg 2', 'Torn Page of Magi\'kot pg. 2'],
@@ -168,11 +170,11 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 
 // ---------- incoming events ----------
 // Loot seen in the log, per item: [[log time, count], ...]. Kept short; repeats of the same line are ignored.
-function addLoot(prof, n, cnt, ts) {
+function addLoot(prof, n, cnt, ts, plus) {
   prof.loot = prof.loot || {};
   const a = prof.loot[n] = prof.loot[n] || [];
   if (a.some(e => e[0] === ts && e[1] === cnt)) return false;
-  a.push([ts, cnt]);
+  a.push([ts, cnt, plus || 0]);
   if (a.length > 60) a.splice(0, a.length - 60);
   return true;
 }
@@ -189,6 +191,29 @@ function haveCount(prof, who, names) {
   }
   return total;
 }
+// Upgraded copies (items named "X +N"). They count for a step like any other copy, but we keep track of them so a
+// step can say "the copy you have is +N" in case you'd rather hand in a base one. heldPlus comes from the inventory
+// file; loot lines carry their level as the third number.
+const heldPlus = {};  // charLower -> { normName: { count, max } }
+function plusCopies(prof, who, names) {
+  const key = String(who).toLowerCase(), inv = held[key], since = inv ? (S.invSeen[key] || 0) : 0, hp = heldPlus[key] || {};
+  let count = 0, max = 0;
+  for (const n of names) {
+    if (inv && hp[n]) { count += hp[n].count; max = Math.max(max, hp[n].max); }
+    for (const e of ((prof.loot || {})[n] || [])) if (e[0] > since && e[2] > 0) { count += e[1]; max = Math.max(max, e[2]); }
+  }
+  return { count, max };
+}
+// The highest +N among the copies you have, when upgraded copies are all that cover this step (0 = a base copy does).
+function upgradeLevel(prof, who, x) {
+  let lvl = 0;
+  for (const r of (x.reqs || [])) {
+    const pc = plusCopies(prof, who, r.names);
+    if (pc.count > 0 && haveCount(prof, who, r.names) - pc.count < r.qty) lvl = Math.max(lvl, pc.max);
+  }
+  return lvl;
+}
+const upgradeNote = ups => ups.length ? ' Upgraded copy: ' + ups.join(', ') + ' is stronger than the base item. If you need an un-upgraded one for a hand-in, you may want another.' : '';
 // Progress on a step: each part's count, whether all are met, and whether it's worth showing counts.
 function stepState(prof, who, x) {
   const reqs = x.reqs || [];
@@ -219,14 +244,14 @@ function earlierSteps(x) {
 // them while the tracker wasn't watching, handed items in (so they're no longer in your bags), or skipped
 // them some other way. That's done once per step (prof.pre), so an earlier step you untick stays unticked.
 function checkHits(prof, who, h, how) {
-  const ids = [], partial = [], pre = [];
+  const ids = [], partial = [], pre = [], ups = [];
   prof.pre = prof.pre || {};
   for (const hit of h) {
     const x = stepById(prof, hit.id); if (!x) continue;
     const st = stepState(prof, who, x);
     if (st.met) {
       if (prof.auto[x.id] === 'trade') prof.auto[x.id] = how; // a guess from a hand-in, now seen for real
-      if (mark(prof, x.id, how)) ids.push(x.id);
+      if (mark(prof, x.id, how)) { ids.push(x.id); const lv = upgradeLevel(prof, who, x); if (lv) ups.push(x.t + ' +' + lv); }
       if (prof.done[x.id] && !prof.pre[x.id]) {
         prof.pre[x.id] = 1;
         for (const pid of earlierSteps(x)) if (mark(prof, pid, 'pre')) pre.push(pid);
@@ -234,7 +259,7 @@ function checkHits(prof, who, h, how) {
     }
     else if (!prof.done[x.id]) partial.push(x.c.n + ': ' + x.t + ' (' + st.parts.map(q => (st.parts.length > 1 ? q.label + ' ' : '') + q.have + '/' + q.qty).join(', ') + ')');
   }
-  return [ids, partial, pre];
+  return [ids, partial, pre, ups];
 }
 const earlierNote = pre => pre.length ? ' · and ' + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '';
 function onLoot(ev, scan) {
@@ -249,29 +274,36 @@ function onLoot(ev, scan) {
   const ts = ev.ts || Date.now();
   if (scan) { // whole-log scan: record everything first, check steps once at the end
     scan.items++; scan.prof = prof; scan.who = who;
-    addLoot(prof, n, cnt, ts);
+    addLoot(prof, n, cnt, ts, ev.plus);
     for (const x of h) scan.hit.set(x.id, x);
     return;
   }
-  addLoot(prof, n, cnt, ts);
+  addLoot(prof, n, cnt, ts, ev.plus);
   for (const x of h) if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
-  const [ids, partial, pre] = checkHits(prof, who, h, 'loot');
+  const [ids, partial, pre, ups] = checkHits(prof, who, h, 'loot');
   const verb = ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ';
-  const what = verb + (cnt > 1 ? cnt + ' ' : '') + ev.item;
+  const what = verb + (cnt > 1 ? cnt + ' ' : '') + ev.item + (ev.plus > 0 ? ' +' + ev.plus : '');
+  const lvNote = ev.plus > 0 ? upgradeNote([ev.item + ' +' + ev.plus]) : '';
   if (ids.length || pre.length) {
-    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids: ids.concat(pre) });
-    toast('Epic item: ' + ev.item + ' ✓');
+    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : '') + '.' + upgradeNote(ups), { prof: who, ids: ids.concat(pre) });
+    toast('Epic item: ' + ev.item + (ev.plus > 0 ? ' +' + ev.plus + ' (upgraded copy)' : '') + ' ✓');
   } else if (partial.length) {
-    addAct('loot', what, 'Still collecting: ' + partial.join(' · '), null);
+    addAct('loot', what, 'Still collecting: ' + partial.join(' · ') + '.' + lvNote, null);
     toast(partial[0].replace(/^[^:]+: /, ''));
-  } else addAct('loot', what, 'Already checked off for ' + h.map(x => x.c.n).join(', '), null);
+  } else addAct('loot', what, 'Already checked off for ' + h.map(x => x.c.n).join(', ') + '.' + lvNote, null);
 }
 function onInventory(ev) {
   const prof = profileFor(ev.char);
   const who = profileKey(ev.char);
   const counts = {};
-  for (const i of ev.items) { const n = norm(i.name); counts[n] = (counts[n] || 0) + Math.max(1, i.count || 1); }
+  const upg = {};
+  for (const i of ev.items) {
+    const n = norm(i.name), c = Math.max(1, i.count || 1), lv = plusOf(i.name);
+    counts[n] = (counts[n] || 0) + c;
+    if (lv > 0) { const o = upg[n] = upg[n] || { count: 0, max: 0 }; o.count += c; o.max = Math.max(o.max, lv); }
+  }
   held[ev.char.toLowerCase()] = counts;
+  heldPlus[ev.char.toLowerCase()] = upg;
   const seenKey = ev.char.toLowerCase();
   const fresh = S.invSeen[seenKey] !== ev.mtime;
   S.invSeen[seenKey] = ev.mtime;
@@ -289,9 +321,9 @@ function onInventory(ev) {
   if (!S.opts.autoInv) return;
   const hitMap = new Map();
   for (const n in counts) for (const x of hits(prof, n)) hitMap.set(x.id, x);
-  const [ids, partial, pre] = checkHits(prof, who, [...hitMap.values()], 'inv');
+  const [ids, partial, pre, ups] = checkHits(prof, who, [...hitMap.values()], 'inv');
   const found = hitMap.size, all = ids.concat(pre);
-  if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : ''), all.length ? { prof: who, ids: all } : null);
+  if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : '') + (ups.length ? '.' + upgradeNote(ups) : ''), all.length ? { prof: who, ids: all } : null);
   if (all.length) toast(who + "'s inventory: " + all.length + ' epic step' + (all.length === 1 ? '' : 's') + ' checked off');
 }
 // ---------- hand-ins ----------
@@ -418,7 +450,8 @@ function waitingOn(x, p) {
 function stepRow(x, mode, opts) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
-  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : p.auto[x.id] === 'trade' ? '<span class="tag" title="Guessed from handing items to the NPC. Run /outputfile inventory in game to confirm.">from turn-in</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const upLv = x.reqs && x.reqs.length ? upgradeLevel(p, S.active, x) : 0;
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : p.auto[x.id] === 'trade' ? '<span class="tag" title="Guessed from handing items to the NPC. Run /outputfile inventory in game to confirm.">from turn-in</span>' : '') + (upLv ? `<span class="tag plus" title="The copy you have is upgraded to +${upLv}, stronger than the base item. If you need an un-upgraded one, you'll want another.">+${upLv} copy</span>` : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
   // Say where the NPC / drop is in the text itself. By zone and Here already sit under a zone heading.
   const zoneNote = (mode === 'class' || mode === 'route') && x.z && x.z !== 'Crafted / Vendor' ? ' · in ' + esc(x.z) : '';
@@ -487,14 +520,14 @@ function renderHere() {
   }
   const z = cur.mapped;
   const list = z ? zoneSteps(z, !S.opts.hereAll) : [];
-  const left = list.filter(x => !P().done[x.id]);
-  const groups = {};
-  for (const x of list) (groups[x.c.n] = groups[x.c.n] || []).push(x);
+  const left = list.filter(x => !P().done[x.id]), finished = list.filter(x => P().done[x.id]);
+  // One card per class. Steps still to do come first; ones you've already done sit in their own section below them.
+  const classCards = (xs, doneNote) => { const g = {}; for (const x of xs) (g[x.c.n] = g[x.c.n] || []).push(x); return Object.keys(g).map(n => `<div class="card cls-group"><h3>${esc(n)} <span style="font:600 13px 'Source Sans 3';color:var(--mute)">${g[n].length} ${doneNote}</span></h3>${g[n].map(x => stepRow(x, 'zone', { lock: true })).join('')}</div>`).join(''); };
   const other = z && !S.opts.hereAll && P().tracked.length ? zoneSteps(z, false).filter(x => !P().tracked.includes(x.c.k) && !P().done[x.id]).length : 0;
   v.innerHTML = `<div class="here-hd"><div><h2>${esc(cur.zone)}</h2><div class="sub">${z ? esc(Z2C[z]) + (z !== cur.zone ? ' · listed as ' + esc(z) : '') : 'No epic steps take place here'}${cur.raw !== cur.zone ? ' · ' + esc(cur.raw) : ''}</div></div>${z ? `<div class="bignum">${left.length}<span>still needed here</span></div>` : ''}</div>
   <div class="row" style="margin-bottom:12px"><label class="chk"><input type="checkbox" id="hereAll" ${S.opts.hereAll ? 'checked' : ''}> Show all classes</label><label class="chk"><input type="checkbox" id="followZ" ${S.opts.follow ? 'checked' : ''}> Jump here when I zone</label></div>
   ${!list.length ? `<div class="card"><p class="empty">${z ? 'Nothing for ' + (S.opts.hereAll || !P().tracked.length ? 'any class' : 'your starred classes') + ' in this zone.' + (other ? ' Other classes have ' + other + ' step' + (other === 1 ? '' : 's') + ' here.' : '') : 'None of the 16 epic quests send you to ' + esc(cur.zone) + '. Zone into one of the listed zones, or browse the By zone tab.'}</p></div>` :
-  Object.keys(groups).map(n => { const g = groups[n].sort((a, b) => (P().done[a.id] ? 1 : 0) - (P().done[b.id] ? 1 : 0)); return `<div class="card cls-group"><h3>${esc(n)} <span style="font:600 13px 'Source Sans 3';color:var(--mute)">${g.filter(x => !P().done[x.id]).length} left</span></h3>${g.map(x => stepRow(x, 'zone', { lock: true })).join('')}</div>`; }).join('')}
+  classCards(left, 'left') + (finished.length ? `<h3 class="donehd">Already done here (${finished.length})</h3>` + classCards(finished, 'done') : '')}
   ${list.some(x => waitingOn(x, P()).length) ? '<p class="hint"><span style="color:var(--lock);font-weight:700">Gold</span> items need an earlier step of the same quest first. Hover one to see everything it\'s waiting on.</p>' : ''}
   ${other ? `<p class="hint">${other} more step${other === 1 ? '' : 's'} here for classes you haven't starred.</p>` : ''}`;
 }
@@ -539,11 +572,13 @@ function renderZones() {
     if (q && !(x.t + ' ' + x.src + ' ' + x.z + ' ' + x.c.n).toLowerCase().includes(q)) continue;
     (map[x.z] = map[x.z] || []).push(x);
   }
+  // Within a zone, steps still to do come first and finished ones sit in a section below them.
+  const todo = z => map[z].filter(x => !P().done[x.id]), fin = z => map[z].filter(x => P().done[x.id]);
   let h = '';
   for (const cn of Object.keys(CONT)) {
-    const zs = CONT[cn].filter(z => map[z]).sort((a, b) => (b === cur.mapped) - (a === cur.mapped) || map[b].length - map[a].length);
+    const zs = CONT[cn].filter(z => map[z]).sort((a, b) => (b === cur.mapped) - (a === cur.mapped) || todo(b).length - todo(a).length);
     if (!zs.length) continue;
-    h += `<div class="cont"><h2>${cn}</h2><div class="zones">${zs.map(z => `<div class="zone${z === cur.mapped ? ' cur' : ''}" data-zone="${esc(z)}"><h3>${esc(z)}${z === cur.mapped ? ' · you are here' : ''}<em>${map[z].length} to find</em></h3>${map[z].map(x => stepRow(x, 'zone', { lock: true })).join('')}</div>`).join('')}</div></div>`;
+    h += `<div class="cont"><h2>${cn}</h2><div class="zones">${zs.map(z => { const t = todo(z), f = fin(z); return `<div class="zone${z === cur.mapped ? ' cur' : ''}" data-zone="${esc(z)}"><h3>${esc(z)}${z === cur.mapped ? ' · you are here' : ''}<em>${t.length} to find${f.length ? ' · ' + f.length + ' done' : ''}</em></h3>${t.map(x => stepRow(x, 'zone', { lock: true })).join('')}${f.length ? `<div class="donehd">Done (${f.length})</div>` + f.map(x => stepRow(x, 'zone', { lock: true })).join('') : ''}</div>`; }).join('')}</div></div>`;
   }
   $('zoneOut').innerHTML = h || '<p class="empty">Nothing left to find with these filters.</p>';
 }

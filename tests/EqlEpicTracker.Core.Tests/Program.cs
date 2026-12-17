@@ -37,6 +37,17 @@ Check("money ignored", LogParser.ParseLine(L("You receive 3 platinum, 2 gold fro
 Check("money ignored 2", LogParser.ParseLine(L("You receive 12 platinum from Kargek.")) == null);
 Check("garbage ignored", LogParser.ParseLine("garbage") == null);
 Check("chat ignored", LogParser.ParseLine(L("Kaelar says, 'You have entered my heart.'")) == null);
+// upgraded items (lines copied from a real EQL log): the suffix is not part of the name
+var u1 = LogParser.ParseLine(L("You looted a Slime Blood of Cazic-Thule +1 from Dread's corpse to create a Slime Blood of Cazic-Thule +6"));
+Eq("upgraded loot name", u1?.Item, "Slime Blood of Cazic-Thule"); Eq("upgraded loot level is the result", u1?.Plus, 6); Eq("upgraded loot from", u1?.From, "Dread's corpse");
+var u2 = LogParser.ParseLine(L("You looted a Spiroc Wingblade from The Spiroc Lord's corpse to create a Spiroc Wingblade +1"));
+Eq("new upgradable item name", u2?.Item, "Spiroc Wingblade"); Eq("new upgradable item level", u2?.Plus, 1); Eq("new upgradable item from", u2?.From, "The Spiroc Lord's corpse");
+var u3 = LogParser.ParseLine(L("You looted a Soul Leech, Dark Sword of Blood +3 from Cazic-Thule's corpse to create a Soul Leech, Dark Sword of Blood +3"));
+Eq("comma in name kept", u3?.Item, "Soul Leech, Dark Sword of Blood");
+Eq("classic loot with suffix", LogParser.ParseLine(L("--You have looted a Jade Reaver +2 from a black reaver's corpse.--"))?.Item, "Jade Reaver");
+Eq("classic loot suffix level", LogParser.ParseLine(L("--You have looted a Jade Reaver +2 from a black reaver's corpse.--"))?.Plus, 2);
+Eq("plain loot has no level", LogParser.ParseLine(L("You looted a Bloodbeast Tooth from an impervious bloodbeast's corpse."))?.Plus, 0);
+Eq("given with suffix", LogParser.ParseLine(L("You have been given: Fleshbound Tome +1"))?.Item, "Fleshbound Tome");
 // handing items to an NPC (lines copied from a real EQL log)
 var o1 = LogParser.ParseLine(L("You offered 1 Red Wurm Gut to Kelkim Menkia."));
 Eq("offer type", o1?.Type, "offer"); Eq("offer item", o1?.Item, "Red Wurm Gut"); Eq("offer count", o1?.Count, 1); Eq("offer npc", o1?.From, "Kelkim Menkia");

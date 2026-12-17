@@ -12,6 +12,7 @@ public sealed record LogLine
     public string Zone { get; init; } = "";       // zone: cleaned name
     public string Item { get; init; } = "";       // loot: item name without article
     public int Count { get; init; } = 1;
+    public int Plus { get; init; }                // loot: upgrade level of the item ("X +4" -> 4, 0 = a base item)
     public string From { get; init; } = "";       // loot: where it came from; offer / trade: the NPC
     public string Via { get; init; } = "";        // loot | given | forage | crafted
     public string Line { get; init; } = "";
@@ -107,13 +108,28 @@ public static class LogParser
         return null;
     }
 
+    // Upgraded items carry a suffix: "Slime Blood of Cazic-Thule +4". Picking up another copy fuses it into one item, and
+    // the log says so: "You looted a X +1 from Dread's corpse to create a X +6". The suffix isn't part of the item's name.
+    static readonly Regex PlusSuffix = new(@"^(.*?)\s*\+(\d+)$", O);
+    static (string Name, int Plus) SplitPlus(string s)
+    {
+        var m = PlusSuffix.Match(s.Trim());
+        return m.Success ? (m.Groups[1].Value.Trim(), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)) : (s.Trim(), 0);
+    }
+
     static LogLine? Loot(string body, long ts, string via, Group? count, string item, string from)
     {
+        from ??= "";
+        string created = "";
+        var ci = from.IndexOf(" to create ", StringComparison.Ordinal);
+        if (ci >= 0) { created = from[(ci + " to create ".Length)..]; from = from[..ci]; }
         item = Article.Replace(item.Trim(), "").TrimEnd('.', '!').Trim();
-        if (item.Length == 0 || Coin.IsMatch(item)) return null;
+        var (name, plus) = SplitPlus(item);
+        if (created.Length > 0) plus = SplitPlus(Article.Replace(created.Trim(), "").TrimEnd('.', '!').Trim()).Plus; // what it became
+        if (name.Length == 0 || Coin.IsMatch(name)) return null;
         int n = 1;
         if (count is { Success: true }) int.TryParse(count.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n);
-        return new LogLine { Type = "loot", Item = item, Count = n < 1 ? 1 : n, From = from ?? "", Via = via, Ts = ts, Line = body };
+        return new LogLine { Type = "loot", Item = name, Plus = plus, Count = n < 1 ? 1 : n, From = from, Via = via, Ts = ts, Line = body };
     }
 
     /// <summary>eqlog_Kaelar_legends.txt -> (Kaelar, legends)</summary>

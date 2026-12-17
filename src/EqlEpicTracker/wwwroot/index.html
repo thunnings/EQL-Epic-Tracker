@@ -103,6 +103,9 @@ main{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:18px 18px 50px}
 .step.done .it,.step.done .src{color:var(--done);text-decoration:line-through}
 .tag{display:inline-block;font:700 11px "Source Sans 3",sans-serif;text-decoration:none;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--soft);color:var(--good);border:1px solid var(--line)}
 .tag.held{color:var(--jade)}
+.tag.plus{color:var(--lock)}
+.donehd{font:700 12px "Source Sans 3",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+h3.donehd{margin:22px 0 10px;font-size:13px}
 .need{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .need .q{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mute);background:var(--soft)}
 .need .q b{color:var(--acc)}
@@ -221,7 +224,7 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
   <section class="view" id="v-zone" hidden>
     <div class="filt">
       <input type="search" id="q" placeholder="Search items, mobs, NPCs or zones" aria-label="Search">
-      <label class="chk"><input type="checkbox" id="fHide" checked> Hide done</label>
+      <label class="chk"><input type="checkbox" id="fHide"> Hide done</label>
       <label class="chk"><input type="checkbox" id="fK"> Kunark only</label>
       <label class="chk"><input type="checkbox" id="fTr" checked> Starred classes</label>
     </div>
