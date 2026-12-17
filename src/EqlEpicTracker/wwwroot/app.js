@@ -361,12 +361,14 @@ function stepRow(x, mode, opts) {
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
   const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
+  // Say where the NPC / drop is in the text itself. By zone and Here already sit under a zone heading.
+  const zoneNote = (mode === 'class' || mode === 'route') && x.z && x.z !== 'Crafted / Vendor' ? ' · in ' + esc(x.z) : '';
   let right = '';
   if (mode === 'class') right = (x.cu ? `<button class="del" data-del="${esc(x.id)}">Remove</button>` : '') + `<button class="zc${k ? ' k' : ''}${here ? ' here' : ''}" data-z="${esc(x.z)}">${esc(x.z)}</button>`;
   else right = `<span class="cl">${esc(x.c.n)}</span>`;
   const wait = opts && opts.lock ? waitingOn(x, p) : [];
   const waitLine = wait.length ? `<span class="wait">Needs first: ${esc(wait.slice(0, 2).join(', '))}${wait.length > 2 ? ' +' + (wait.length - 2) + ' more' : ''}</span>` : '';
-  return `<div class="step${d ? ' done' : ''}${wait.length ? ' locked' : ''}"${wait.length ? ` title="Needs first: ${esc(wait.join(', '))}"` : ''}><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}</span>${waitLine}${d ? '' : needLine(x)}</label><span class="right">${right}</span>${tipsBlock(x, uid)}</div>`;
+  return `<div class="step${d ? ' done' : ''}${wait.length ? ' locked' : ''}"${wait.length ? ` title="Needs first: ${esc(wait.join(', '))}"` : ''}><input type="checkbox" id="${uid}" data-s="${esc(x.id)}" ${d ? 'checked' : ''}><label for="${uid}"><span class="it">${esc(x.t)}</span>${tags}<span class="src">${esc(x.src)}${zoneNote}</span>${waitLine}${d ? '' : needLine(x)}</label><span class="right">${right}</span>${tipsBlock(x, uid)}</div>`;
 }
 // ---------- tips (tips.js) ----------
 // Each tip is [text, source]; source "ep" = the class's EQProgression guide, "wiki" = its EQL Wiki page,

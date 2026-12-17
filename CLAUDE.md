@@ -48,6 +48,7 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
   - `diff`: a list of plain-language notes wherever eqlwiki disagrees with EQProgression about the quest itself (steps, routes, items). Never silently pick one source.
   - A disagreement about a single step's details (a location, a drop source, a spawn, whether it's optional) goes in that step's tips in `tips.js` instead, one tip per source, not in `diff`. Travis's choice: keep the `diff` box short.
   - `k`, `n`, `w`, `st`, `fin`, `note`, `s`: key, name, weapon, start, finish, note, and sections. Each section is `[sectionName, [[item, source, zone], ...]]`.
+- **Name every item in a step's source text.** Write "Kelkim Menkia (turn in the Onyx Drake Gut, Red Wurm Gut and Chromodrac Gut)", never "(three guts)" or "(both scales)". Use the exact step titles of the earlier steps (the ones in that step's `deps.js` entry). The zone is shown by the app next to the text (By class and Route), so don't repeat it in the source.
 - Ignore eqlwiki "Out of Era" banners. The pages just haven't been updated for Rulers of Kunark.
 - Zone names must match a zone in `CONT` (or a `ZONE_ALIAS`) so the "Here" tab finds them. Luclin zones (Beastlord) go under **"Luclin (unconfirmed)"** because Legends hasn't placed them yet.
 - Known Legends changes:
