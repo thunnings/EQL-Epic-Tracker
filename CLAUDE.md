@@ -71,6 +71,8 @@ Real game files for checking parser changes, read-only, never edit: `Logs\eqlog_
 - "Have" = the latest inventory count (stacks summed) **plus** loot logged after that inventory file's modified time. Don't use `max()`: it undercounts.
 - A step auto-checks only when every part is met. The UI shows `have / need`.
 - Auto-checks only touch the player's **starred** classes, and each one is logged in Activity with Undo.
+- **Earlier steps follow the item.** When a step auto-checks (all its parts met), `checkHits` also ticks every earlier step it builds on, following `deps.js` `after` back to the start of the quest line (`earlierSteps`), skipping `optional` ones. They're tagged `auto = 'pre'` (shown as "earlier step"), included in the same Undo, and done once per step (`prof.pre`) so a step the player unticks stays unticked. So keep `deps.js` accurate: a wrong `after` entry now ticks real steps by mistake.
+- To test this logic without the Windows app: load `index.html` in headless Edge with a stub `window.chrome.webview` (the page's CSP only allows external scripts, so put the stub and driver in `.js` files and allow `file:` in a throwaway copy's CSP).
 
 ## Log formats the parser handles
 

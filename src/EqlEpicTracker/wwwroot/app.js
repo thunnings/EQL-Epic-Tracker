@@ -122,7 +122,7 @@ const BY = {}; for (const c of Q) BY[c.k] = c;
 const STEP_NAME = {}; for (const c of Q) for (const sec of c.s) for (const st of sec[1]) STEP_NAME[st.id] = st[0];
 
 // ---------- state ----------
-const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {}, loot: {} });
+const blankProfile = () => ({ done: {}, auto: {}, dismiss: {}, tracked: [], notes: {}, custom: {}, loot: {}, pre: {} });
 let S = { v: 2, active: 'Default', profiles: { Default: blankProfile() }, opts: { follow: true, followChar: true, autoLoot: true, autoInv: true, hereAll: false, light: false, onTop: false }, activity: [], invSeen: {} };
 let status = {}, cur = { raw: '', zone: '', mapped: null }, sel = null, tab = 'here', unread = 0;
 const held = {};     // charLower -> { normName: count } from the latest inventory file
@@ -205,17 +205,37 @@ function mark(prof, id, how) {
   if (prof.done[id] || prof.dismiss[id]) return false;
   prof.done[id] = 1; prof.auto[id] = how; return true;
 }
-// Check off every hit step whose parts are now all met. Returns [newly checked ids, partial progress notes].
+// Every earlier step (ids) that a step builds on, from deps.js, following the chain back to the start of the
+// class's quest line. Fallback steps (deps.js "optional") aren't counted.
+function earlierSteps(x) {
+  const d = (window.EQ_DEPS || {})[x.c.k]; if (!d || x.cu) return [];
+  const opt = new Set(d.optional), seen = new Set(), out = [];
+  const walk = key => { for (const k of (d.after[key] || [])) { if (opt.has(k) || seen.has(k)) continue; seen.add(k); out.push(x.c.k + ':' + k); walk(k); } };
+  walk(x.id.slice(x.c.k.length + 1));
+  return out;
+}
+// Check off every hit step whose parts are now all met. Returns [newly checked ids, partial progress notes,
+// earlier steps checked off because of them]. Having an item means its earlier steps are behind you: you did
+// them while the tracker wasn't watching, handed items in (so they're no longer in your bags), or skipped
+// them some other way. That's done once per step (prof.pre), so an earlier step you untick stays unticked.
 function checkHits(prof, who, h, how) {
-  const ids = [], partial = [];
+  const ids = [], partial = [], pre = [];
+  prof.pre = prof.pre || {};
   for (const hit of h) {
     const x = stepById(prof, hit.id); if (!x) continue;
     const st = stepState(prof, who, x);
-    if (st.met) { if (mark(prof, x.id, how)) ids.push(x.id); }
+    if (st.met) {
+      if (mark(prof, x.id, how)) ids.push(x.id);
+      if (prof.done[x.id] && !prof.pre[x.id]) {
+        prof.pre[x.id] = 1;
+        for (const pid of earlierSteps(x)) if (mark(prof, pid, 'pre')) pre.push(pid);
+      }
+    }
     else if (!prof.done[x.id]) partial.push(x.c.n + ': ' + x.t + ' (' + st.parts.map(q => (st.parts.length > 1 ? q.label + ' ' : '') + q.have + '/' + q.qty).join(', ') + ')');
   }
-  return [ids, partial];
+  return [ids, partial, pre];
 }
+const earlierNote = pre => pre.length ? ' · and ' + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '';
 function onLoot(ev, scan) {
   const name = ev.char || S.active;
   const prof = profileFor(name);
@@ -234,11 +254,11 @@ function onLoot(ev, scan) {
   }
   addLoot(prof, n, cnt, ts);
   for (const x of h) if (!ev.history) delete prof.dismiss[x.id]; // a fresh loot overrides an earlier "not this one"
-  const [ids, partial] = checkHits(prof, who, h, 'loot');
+  const [ids, partial, pre] = checkHits(prof, who, h, 'loot');
   const verb = ev.via === 'forage' ? 'Foraged ' : ev.via === 'given' ? 'Received ' : 'Looted ';
   const what = verb + (cnt > 1 ? cnt + ' ' : '') + ev.item;
-  if (ids.length) {
-    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids });
+  if (ids.length || pre.length) {
+    addAct('loot', what, 'Checked off ' + ids.map(stepLabel).join(' · ') + earlierNote(pre) + (who !== S.active ? ' (' + who + ')' : ''), { prof: who, ids: ids.concat(pre) });
     toast('Epic item: ' + ev.item + ' ✓');
   } else if (partial.length) {
     addAct('loot', what, 'Still collecting: ' + partial.join(' · '), null);
@@ -268,10 +288,10 @@ function onInventory(ev) {
   if (!S.opts.autoInv) return;
   const hitMap = new Map();
   for (const n in counts) for (const x of hits(prof, n)) hitMap.set(x.id, x);
-  const [ids, partial] = checkHits(prof, who, [...hitMap.values()], 'inv');
-  const found = hitMap.size;
-  if (fresh || ids.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : ''), ids.length ? { prof: who, ids } : null);
-  if (ids.length) toast(who + "'s inventory: " + ids.length + ' epic step' + (ids.length === 1 ? '' : 's') + ' checked off');
+  const [ids, partial, pre] = checkHits(prof, who, [...hitMap.values()], 'inv');
+  const found = hitMap.size, all = ids.concat(pre);
+  if (fresh || all.length) addAct('inv', 'Read inventory for ' + who, found + ' epic step' + (found === 1 ? '' : 's') + ' with items in bags or bank' + (ids.length ? ', ' + ids.length + ' newly checked off' : '') + (pre.length ? (ids.length ? ' plus ' : ', ') + pre.length + ' earlier step' + (pre.length === 1 ? '' : 's') + ' they depend on' : '') + (partial.length ? '. Still collecting: ' + partial.join(' · ') : ''), all.length ? { prof: who, ids: all } : null);
+  if (all.length) toast(who + "'s inventory: " + all.length + ' epic step' + (all.length === 1 ? '' : 's') + ' checked off');
 }
 function onZone(ev) {
   cur = { raw: ev.raw, zone: ev.zone, mapped: mapZone(ev.zone) };
@@ -304,7 +324,8 @@ function handleBatch(batch) {
     else if (ev.type === 'inventory') onInventory(ev);
   }
   if (scan && scan.prof) {
-    scan.ids = checkHits(scan.prof, scan.who, [...scan.hit.values()], 'loot')[0];
+    const r = checkHits(scan.prof, scan.who, [...scan.hit.values()], 'loot');
+    scan.ids = r[0].concat(r[2]);
   }
   if (scan) {
     addAct('scan', 'Scanned the whole log', scan.items + ' epic loot line' + (scan.items === 1 ? '' : 's') + ' found, ' + scan.ids.length + ' step' + (scan.ids.length === 1 ? '' : 's') + ' newly checked off', scan.ids.length ? { prof: S.active, ids: scan.ids } : null);
@@ -338,7 +359,7 @@ function waitingOn(x, p) {
 function stepRow(x, mode, opts) {
   const p = P(), d = !!p.done[x.id], k = Z2C[x.z] === 'Kunark', here = cur.mapped === x.z;
   const multi = !d && x.reqs && stepState(p, S.active, x).multi;
-  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
+  const tags = (p.auto[x.id] === 'loot' ? '<span class="tag">looted</span>' : p.auto[x.id] === 'inv' ? '<span class="tag">from inventory</span>' : p.auto[x.id] === 'pre' ? '<span class="tag">earlier step</span>' : '') + (!multi && isHeld(x) ? '<span class="tag held">in bags</span>' : '');
   const uid = 's_' + x.id + '_' + mode;
   let right = '';
   if (mode === 'class') right = (x.cu ? `<button class="del" data-del="${esc(x.id)}">Remove</button>` : '') + `<button class="zc${k ? ' k' : ''}${here ? ' here' : ''}" data-z="${esc(x.z)}">${esc(x.z)}</button>`;
