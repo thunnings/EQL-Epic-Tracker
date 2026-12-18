@@ -668,7 +668,7 @@ function storyBox(c) {
   const key = c.k + '|#story';
   return `<details class="sec story" data-sec="${esc(key)}"${secOpen[key] ? ' open' : ''}><summary><h3><span class="nm">The story of the ${esc(c.w)}</span></h3></summary>
   <p class="lead">${esc(s.summary)}</p>${s.chapters.map(ch => `<h4>${esc(ch[0])}</h4><p>${esc(ch[1])}</p>`).join('')}
-  <p class="hint">The NPCs' exact words aren't copied here. Read the full dialog in <button class="lnk" data-url="${esc(c.ep)}">the EQProgression guide ↗</button> or <button class="lnk" data-url="https://eqlwiki.com/${esc(c.u)}">the EQL Wiki ↗</button>.</p></details>`;
+  <p class="hint">Retold from the conversations on Allakhazam, in our own words. For every NPC's exact lines, read <button class="lnk" data-url="${esc(s.az)}">the Allakhazam quest page ↗</button>.</p></details>`;
 }
 // The either/or choices for this class (deps.js "paths"), shown above the checklist.
 function pathBox(c) {
@@ -681,6 +681,20 @@ function renderDetail() {
   const all = steps(c), secs = [];
   for (const x of all) { let g = secs.find(s => s[0] === x.sec); if (!g) secs.push(g = [x.sec, []]); g[1].push(x); }
   const p = P();
+  // The guide's order isn't always the order you can do things in (a crafted robe is listed after the quest that
+  // needs it), so put what a step needs ahead of it: first inside each section, then whole sections.
+  const stepKey = x => x.id.slice(c.k.length + 1);
+  const needs = x => afterOf(c, stepKey(x), p);
+  const stableSort = (list, deps) => {           // guide order, but whatever an item needs is pulled in just before it
+    const out = [], seen = new Set();
+    const visit = a => { if (seen.has(a)) return; seen.add(a); deps(a).forEach(b => { if (list.includes(b)) visit(b); }); out.push(a); };
+    list.forEach(visit);                         // a loop just keeps the guide's order for the looping part
+    return out;
+  };
+  secs.forEach(g => { const byKey = {}; g[1].forEach(x => byKey[stepKey(x)] = x); g[1] = stableSort(g[1], x => needs(x).map(k => byKey[k]).filter(Boolean)); });
+  const secOf = {}; secs.forEach(g => g[1].forEach(x => secOf[stepKey(x)] = g));
+  const sorted = stableSort(secs, g => [].concat(...g[1].map(x => needs(x).map(k => secOf[k]).filter(s => s && s !== g))));
+  secs.splice(0, secs.length, ...sorted);
   $('detail').innerHTML = `<div class="det" id="det"><div class="dh"><div><h2>${esc(c.n)}</h2><div class="wpn">${esc(c.w)}</div></div>${guideLinks(c)}</div>
   <div class="meta"><div><span>Starts with</span>${esc(c.st)}</div><div><span>Final turn-in</span>${esc(c.fin)}</div><div><span>Progress (${esc(S.active)})</span>${prog(c)[0]} of ${all.length} steps</div></div>
   ${c.note ? `<p class="wnote">${esc(c.note)}</p>` : ''}
