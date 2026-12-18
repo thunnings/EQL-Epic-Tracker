@@ -76,6 +76,18 @@ Eq("inventory name", inv[1].Name, "Shiny Tin Bowl");
 Eq("inventory qty", inv[2].Count, 2);
 Eq("inventory loc", inv[2].Loc, "Bank3-Slot2");
 
+// ---------- achievements file (format copied from a real one) ----------
+var achText = "General: Class\r\nI\tRanger Epic 1.0\r\nI\t\tObtain Earthcaller\r\nC\t\tObtain Swiftwind\r\nC\tBard Epic 1.0\r\nC\t\tObtain the Singing Short Sword\r\nI\tAn Epic Request\r\nI\t\tEarn the right to request ornamentations of your epic 1.0.\r\nI\tCollections: Class Epic Weapons\r\nC\t\tComplete Bard Epic\r\nI\t\tComplete Cleric Epic\r\nC\tCollections: Bard Epic\r\nC\t\tComplete Bard Epic\r\nI\tRace Unlock - Gnome\r\nI\t\tGet maximum faction with Gem Choppers.\r\n";
+var achs = AchievementsParser.Parse(achText);
+Eq("achievements parsed", achs.Count, 6);
+Eq("achievement complete flag", achs.First(a => a.Name == "Bard Epic 1.0").Complete, true);
+Eq("achievement incomplete flag", achs.First(a => a.Name == "Ranger Epic 1.0").Complete, false);
+Eq("achievement tasks", string.Join("|", achs.First(a => a.Name == "Ranger Epic 1.0").Tasks.Select(t => t.Text + ":" + t.Complete)), "Obtain Earthcaller:False|Obtain Swiftwind:True");
+var epics = AchievementsParser.EpicOnes(achs);
+Eq("only epic achievements", string.Join("|", epics.Select(a => a.Name)), "Ranger Epic 1.0|Bard Epic 1.0|Collections: Class Epic Weapons|Collections: Bard Epic");
+Eq("achievements file char", AchievementsParser.FileChar("Exanel_freeport-Achievements.txt"), "Exanel");
+Check("not an achievements file", AchievementsParser.FileChar("Exanel_freeport-Inventory.txt") == null);
+
 // ---------- tracker end to end on a fake game folder ----------
 var root = Path.Combine(Path.GetTempPath(), "eqlt-" + Guid.NewGuid().ToString("N"));
 var game = Path.Combine(root, "EverQuest Legends");
@@ -84,6 +96,7 @@ Directory.CreateDirectory(logs);
 var logFile = Path.Combine(logs, "eqlog_Kaelar_legends.txt");
 File.WriteAllText(logFile, L("Welcome to EverQuest!") + "\r\n" + L("You have entered East Cabilis.") + "\r\n" + L("--You have looted a Jade Reaver from a black reaver's corpse.--") + "\r\n");
 File.WriteAllText(Path.Combine(game, "Kaelar-Inventory.txt"), "Location\tName\tID\tCount\tSlots\r\nGeneral1-Slot1\tShiny Tin Bowl\t2\t1\t0\r\n");
+File.WriteAllText(Path.Combine(game, "Kaelar_legends-Achievements.txt"), achText);
 
 var tr = new Tracker();
 var events = new List<string>();
@@ -111,6 +124,7 @@ events.Clear();
 tr.PollInventory(true);
 Check("inventory event", events.Any(e => e.Contains("\"type\":\"inventory\"") && e.Contains("Shiny Tin Bowl")), string.Join("\n", events));
 Check("inventory status", tr.Status.Inventories.ContainsKey("kaelar"));
+Check("achievements event", events.Any(e => e.Contains("\"type\":\"achievements\"") && e.Contains("\"char\":\"Kaelar\"") && e.Contains("Bard Epic 1.0") && !e.Contains("Race Unlock")), string.Join("\n", events));
 events.Clear();
 tr.PollInventory(false);
 Eq("inventory unchanged not re-sent", events.Count, 0);

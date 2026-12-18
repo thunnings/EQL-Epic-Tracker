@@ -110,6 +110,18 @@ main{flex:1;overflow-y:auto;scrollbar-gutter:stable;padding:18px 18px 50px}
 .tag{display:inline-block;font:700 11px "Source Sans 3",sans-serif;text-decoration:none;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--soft);color:var(--good);border:1px solid var(--line)}
 .tag.held{color:var(--jade)}
 .tag.plus{color:var(--lock)}
+.story{margin-top:24px}
+.story h4{margin:12px 0 2px;font-size:14px;color:var(--jade)}
+.story p{margin:2px 0;line-height:1.5}
+.story .lead{color:var(--mute);font-style:italic}
+.paths{margin:12px 0}
+.path{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);margin-bottom:8px}
+.path .pt{font-weight:700;color:var(--jade);margin-bottom:8px}
+.path .hint{margin:8px 0 0}
+.seg{display:inline-flex;flex-wrap:wrap}
+.segb{font:600 13px "Source Sans 3",sans-serif;padding:6px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.segb:first-child{border-radius:8px 0 0 8px}.segb:last-child{border-radius:0 8px 8px 0}.segb+.segb{border-left:0}
+.segb.on{background:var(--jade);border-color:var(--jade);color:#05140f}
 .donehd{font:700 12px "Source Sans 3",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
 h3.donehd{margin:22px 0 10px;font-size:13px}
 .need{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
@@ -246,6 +258,7 @@ code{background:var(--soft);border-radius:5px;padding:1px 6px;font-family:Consol
 <script src="data.js"></script>
 <script src="deps.js"></script>
 <script src="tips.js"></script>
+<script src="story.js"></script>
 <script src="legacy-ids.js"></script>
 <script src="app.js"></script>
 </body>

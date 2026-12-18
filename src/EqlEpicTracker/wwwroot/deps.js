@@ -3,7 +3,9 @@
 // spawns it needs (a hand-in, a combine, a key, a faction). Steps not listed under "after" can be done any time.
 // Where a guide wasn't clear, the step was kept after the earlier one (safe: it can only make the route a little longer).
 // Keys are step ids without the "<class>:" prefix. If you rename a step in data.js, rename it here too.
-// "optional": fallback or not-needed steps (e.g. the monk's crafted robe if the robe never drops). Left out of the route.
+// "optional": fallback or not-needed steps (e.g. the cleric's Oil of Fennin Ro). Left out of the route.
+// "paths": either/or choices the player makes at the top of the class page (e.g. the monk's robe: kill a brother OR craft it).
+//   Each option lists the steps that belong only to it; the ones for the options NOT picked disappear from every list.
 window.EQ_DEPS = {
   bard: {
     after: {
@@ -195,7 +197,16 @@ window.EQ_DEPS = {
       "book-of-celestial-fists": ["celestial-fists-book"],
       "celestial-fists": ["demon-fangs", "book-of-celestial-fists"],
     },
-    optional: ["red-sash-of-order", "purple-headband", "code-of-zan-fi", "the-idol", "needle-of-the-void", "rare-robe-pattern", "shadow-silk", "robe-of-the-lost-circle-sewn"]
+    optional: [],
+    // Either/or choices, picked at the top of the class page. The steps listed under an option that ISN'T picked are
+    // left out of every list, count and route. "standIn": what a hidden step is replaced by when others wait on it.
+    paths: [{
+      id: "robe", title: "Robe of the Lost Circle", default: "kill",
+      options: [
+        { key: "kill", label: "Kill a brother for it", note: "Brother Zephyl (Rathe Mountains) or Brother Qwinn (South Karana) can drop it. It's rare, about 20-40%.", steps: ["robe-of-the-lost-circle"] },
+        { key: "craft", label: "Craft it", note: "Skip the drop and sew it yourself: a sash, headband, code and idol, shadow silk and a sewing kit or loom.", steps: ["red-sash-of-order", "purple-headband", "code-of-zan-fi", "the-idol", "needle-of-the-void", "rare-robe-pattern", "shadow-silk", "robe-of-the-lost-circle-sewn"], standIn: { "robe-of-the-lost-circle": "robe-of-the-lost-circle-sewn" } }
+      ]
+    }]
   },
   necromancer: {
     after: {
@@ -351,9 +362,17 @@ window.EQ_DEPS = {
       "rejesiam-ore": ["giant-sized-monocle"],
       "finely-crafted-dragon-head-hilt": ["severely-damaged-dragon-head-hilt", "rejesiam-ore", "ball-of-everliving-golem"],
       "jeweled-dragon-head-hilt": ["unjeweled-dragon-head-hilt", "diamond-jacinth-black-sapphire"],
+      "ancient-sword-blade": ["2-rebreathers-trade-route-only", "block-of-permafrost-trade-route-only", "keg-of-vox-tail-ale-trade-route-only"],
       "jagged-blade-of-war": ["red-scabbard", "ancient-sword-blade", "finely-crafted-dragon-head-hilt", "jeweled-dragon-head-hilt", "ancient-blade"],
     },
-    optional: ["2-rebreathers-trade-route-only", "block-of-permafrost-trade-route-only", "keg-of-vox-tail-ale-trade-route-only"]
+    optional: [],
+    paths: [{
+      id: "blade", title: "Ancient Sword Blade", default: "kill",
+      options: [
+        { key: "kill", label: "Kill Denkin Strongpick", note: "Recommended: he always drops it, there's no faction hit, and he respawns in 30-55 minutes.", steps: [] },
+        { key: "trade", label: "Trade route", note: "Instead of killing him, hand Denkin 2 Rebreathers, a Block of Permafrost and a Keg of Vox Tail Ale.", steps: ["2-rebreathers-trade-route-only", "block-of-permafrost-trade-route-only", "keg-of-vox-tail-ale-trade-route-only"] }
+      ]
+    }]
   },
   wizard: {
     after: {

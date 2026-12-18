@@ -191,6 +191,23 @@ public sealed class Tracker
             try { files = new DirectoryInfo(dir).EnumerateFiles("*.txt").ToList(); } catch { continue; }
             foreach (var f in files)
             {
+                var ach = AchievementsParser.FileChar(f.Name);
+                if (ach != null)
+                {
+                    // <Name>_<server>-Achievements.txt: which class epics this character has already finished
+                    var amt = f.LastWriteTimeUtc;
+                    if (!force && _invSeen.TryGetValue(f.FullName, out var aseen) && aseen == amt) continue;
+                    _invSeen[f.FullName] = amt;
+                    try
+                    {
+                        using var afs = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        using var asr = new StreamReader(afs, Latin1);
+                        var epics = AchievementsParser.EpicOnes(AchievementsParser.Parse(asr.ReadToEnd()));
+                        Emit(new { type = "achievements", @char = ach, file = f.Name, mtime = new DateTimeOffset(amt).ToUnixTimeMilliseconds(), items = epics });
+                    }
+                    catch (Exception ex) { Log.Error("read achievements " + f.Name, ex); }
+                    continue;
+                }
                 var who = LogParser.InventoryFileChar(f.Name);
                 if (who == null) continue;
                 var mt = f.LastWriteTimeUtc;
